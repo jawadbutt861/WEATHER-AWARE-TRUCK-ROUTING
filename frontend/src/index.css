@@ -1,0 +1,443 @@
+/* ============================================================
+   Weather-Aware Truck Routing — Industrial Radar / Dispatch theme
+   ============================================================ */
+
+/* ---------- Design tokens ---------- */
+:root {
+  --bg: #F8FAFC;            /* Slate 50 */
+  --surface: #FFFFFF;
+  --border: #E2E8F0;
+  --text: #0F172A;          /* Slate 900 */
+  --text-muted: #475569;    /* Slate 600 */
+  --accent: #2563EB;        /* Blue 600 */
+  --accent-hover: #1D4ED8;
+  --recommended-bg: #ECFDF5;
+  --recommended-border: #16A34A;
+  --recommended-badge: #15803D;
+  --muted-route: #64748B;
+  --shadow-float: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --radius: 10px;
+  --sidebar-w: 400px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  overflow: hidden; /* desktop: full-viewport dashboard */
+}
+
+/* Numbers never jitter: tabular figures everywhere metrics appear. */
+.metric-value, .readout-hour, .readout-time, .checkpoint-popup,
+.leaflet-tooltip, .slider-ticks, .route-metrics, .pill {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+/* ---------- Layout: desktop split-screen ---------- */
+.app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.sidebar {
+  position: relative;
+  width: var(--sidebar-w);
+  min-width: 380px;
+  max-width: 420px;
+  height: 100vh;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  transition: width 0.25s ease, min-width 0.25s ease;
+}
+
+.sidebar-closed {
+  width: 56px;
+  min-width: 56px;
+  max-width: 56px;
+  overflow: hidden;
+}
+
+.sidebar-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.sidebar-toggle {
+  position: absolute;
+  top: 12px;
+  right: -52px;
+  z-index: 1200;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-float);
+}
+.sidebar-closed .sidebar-toggle { right: 8px; }
+
+.map-panel {
+  position: relative;
+  flex: 1;
+  height: 100vh;
+  min-width: 0; /* let the map actually shrink */
+}
+
+.route-map {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Header & form ---------- */
+.app-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin: 4px 0 2px;
+}
+.app-header p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+
+.trip-form { margin-bottom: 14px; }
+
+.field { display: block; margin-bottom: 12px; }
+
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.field input, .field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.field-error { color: #DC2626; font-size: 12px; margin: 4px 0 0; }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.btn-icon:hover { background: var(--bg); }
+
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-banner {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.loading-hint {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 8px 2px;
+}
+
+/* ---------- Route cards ---------- */
+.route-cards { display: flex; flex-direction: column; gap: 10px; }
+
+.route-card {
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-family: inherit;
+}
+.route-card:hover { border-color: var(--accent); }
+.route-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+.route-card.recommended {
+  background: var(--recommended-bg);
+  border: 2px solid var(--recommended-border);
+}
+
+.route-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.route-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pill-recommended { background: #DCFCE7; color: var(--recommended-badge); }
+
+.route-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin: 8px 0;
+}
+
+.metric { display: flex; justify-content: space-between; font-size: 13px; }
+.metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+.metric-value { font-weight: 600; }
+.metric-danger .metric-value { color: #DC2626; }
+
+.no-travel-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #7F1D1D;
+  background: #FEE2E2;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+.recommendation-reason {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  margin: 8px 0 0;
+}
+
+/* ---------- Floating map controls ---------- */
+.heatmap-slider {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 32px));
+  box-shadow: var(--shadow-float);
+  z-index: 1000;
+  padding: 12px 16px;
+}
+
+.slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.slider-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.slider-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.readout-hour {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 15px;
+}
+.readout-time { color: var(--text-muted); font-size: 13px; }
+
+.hour-slider { width: 100%; accent-color: var(--accent); }
+
+.slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.risk-legend {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1000;
+  box-shadow: var(--shadow-float);
+  padding: 10px 12px;
+}
+.risk-legend ul { list-style: none; margin: 0; padding: 0; }
+.risk-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin: 4px 0;
+}
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.legend-toggle {
+  width: 36px;
+  height: 36px;
+}
+.risk-legend.collapsed { padding: 6px; }
+.risk-legend.collapsed ul { display: none; }
+
+/* ---------- Map popups/tooltips ---------- */
+.checkpoint-popup { font-size: 13px; line-height: 1.5; }
+.checkpoint-popup strong { font-size: 14px; }
+.popup-risk {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.popup-escalated {
+  margin-top: 4px;
+  color: #B91C1C;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* ============================================================
+   Responsiveness
+   ============================================================ */
+
+/* Tablet: 768–1023px — narrower drawer, map keeps >= 60% width */
+@media (max-width: 1023px) {
+  :root { --sidebar-w: 330px; }
+  .sidebar { min-width: 330px; max-width: 340px; }
+  .heatmap-slider { width: 85%; }
+  .btn-icon, .route-card { min-height: 44px; }
+}
+
+/* Mobile: < 768px — map-first vertical flow, body scrolls */
+@media (max-width: 767px) {
+  body { overflow: auto; }
+  .app {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    width: 100%;
+  }
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    order: 2;
+    border-right: none;
+    border-top: 1px solid var(--border);
+  }
+  .sidebar-closed { width: 100%; max-width: none; min-width: 0; }
+  .sidebar-scroll { height: auto; overflow: visible; }
+  .sidebar-toggle { top: -44px; right: 10px; }
+
+  .map-panel { height: 58vh; min-height: 340px; flex: none; }
+
+  .heatmap-slider {
+    width: calc(100% - 24px);
+    bottom: 10px;
+    padding: 10px 12px;
+  }
+  .hour-slider { height: 36px; }
+
+  /* Route cards become a horizontal swipe deck (snap scrolling). */
+  .route-cards {
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+    gap: 10px;
+  }
+  .route-card {
+    scroll-snap-align: start;
+    flex: 0 0 86%;
+  }
+  .risk-legend { top: 10px; right: 10px; }
+}
