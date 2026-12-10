@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
-import 'leaflet.heat'
+import { HeatLayer as LeafletHeatLayer } from 'leaflet.heat'
 import { MapContainer, TileLayer, Polyline, Tooltip, useMap } from 'react-leaflet'
 import CheckpointMarker from './CheckpointMarker'
 import { HEAT_GRADIENT } from '../riskColors'
@@ -45,13 +45,13 @@ function ResizeHandler() {
   return null
 }
 
-/** Thin wrapper around L.heatLayer that reacts to new points. */
+/** Thin wrapper around HeatLayer that reacts to new points. */
 function HeatLayer({ points }) {
   const map = useMap()
   const layerRef = useRef(null)
 
   useEffect(() => {
-    layerRef.current = L.heatLayer(points, {
+    layerRef.current = new LeafletHeatLayer(points, {
       radius: 28,
       blur: 18,
       maxZoom: 10,
