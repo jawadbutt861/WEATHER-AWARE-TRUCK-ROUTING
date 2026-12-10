@@ -84,15 +84,15 @@ export default function RouteMap({
     return heatmapPoints.map(([lat, lng, intensity]) => [lat, lng, intensity])
   }, [heatmapPoints])
 
-  // Default view (US) shown before any trip is analyzed.
+  // Default view (Pakistan) shown before any trip is analyzed.
   const center = activeRoute
     ? [activeRoute.geometry[0][0], activeRoute.geometry[0][1]]
-    : [39.5, -98.35]
+    : [30.3753, 69.3451] // roughly the middle of Pakistan
 
   return (
     <MapContainer
       center={center}
-      zoom={activeRoute ? 7 : 4}
+      zoom={activeRoute ? 7 : 5}
       className="route-map"
       zoomControl={true}
     >
