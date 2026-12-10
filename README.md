@@ -80,6 +80,8 @@ The frontend expects the backend at `http://localhost:8000/api/routing`
 
 ## Features
 
+- Always 3 route options: when the routing API returns fewer alternatives,
+  detour routes through a via-point are synthesized and deduplicated.
 - Compare all 3 route options side by side with safety metrics.
 - Recommended route highlighted with a green card and reason.
 - Color-coded checkpoints (mile, ETA, wind, rain, snow, risk, load escalation).
