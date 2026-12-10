@@ -1,9 +1,4 @@
-/**
- * RouteSummaryCards - one comparison card per route.
- *
- * Clicking a card makes that route the "active" one on the map
- * (App.jsx owns selectedRouteId, we just report the click up).
- */
+
 import { CheckCircle2, AlertOctagon, Clock, Route as RouteIcon } from 'lucide-react'
 import { riskInfo, formatDuration } from '../riskColors'
 

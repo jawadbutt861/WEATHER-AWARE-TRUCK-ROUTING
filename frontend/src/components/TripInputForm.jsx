@@ -1,16 +1,11 @@
-/**
- * TripInputForm - the form the dispatcher fills in.
- *
- * Controlled inputs: React state is the single source of truth for
- * what the user typed, which makes validation and loading states easy.
- */
+
 import { useState } from 'react'
 import { Truck, MapPin, Calendar, Weight, Ruler, Search, Loader2 } from 'lucide-react'
 
 const INPUT_MIN_HEIGHT = 44 // touch-friendly, prevents mobile auto-zoom
 
 export default function TripInputForm({ onSubmit, isLoading }) {
-  // Default departure: now, rounded to the next 15 minutes.
+
   const now = new Date()
   now.setMinutes(Math.ceil(now.getMinutes() / 15) * 15, 0, 0)
 
@@ -23,12 +18,10 @@ export default function TripInputForm({ onSubmit, isLoading }) {
   })
   const [errors, setErrors] = useState({})
 
-  // Update one field (e.g. onChange of the origin input).
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }))
   }
 
-  // datetime-local needs "YYYY-MM-DDTHH:mm" in LOCAL time.
   function localInputValue(date) {
     const pad = (n) => String(n).padStart(2, '0')
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
@@ -52,7 +45,6 @@ export default function TripInputForm({ onSubmit, isLoading }) {
     setErrors(e)
     if (Object.keys(e).length > 0) return
 
-    // Convert the local datetime-local value to an ISO-8601 UTC string.
     const departureISO = new Date(form.departure_time).toISOString()
 
     onSubmit({

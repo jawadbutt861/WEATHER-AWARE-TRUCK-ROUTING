@@ -1,9 +1,4 @@
-/**
- * ForecastHeatmapSlider - scrubs through the 0-48h forecast.
- *
- * All 49 hours were pre-fetched by the backend, so scrubbing is pure
- * in-memory state: zero extra API calls, buttery smooth.
- */
+
 import { useEffect, useRef } from 'react'
 import { Play, Pause, CloudRainWind } from 'lucide-react'
 
@@ -14,7 +9,7 @@ export default function ForecastHeatmapSlider({
   isPlaying,
   onTogglePlay,
 }) {
-  // The readout shows the exact timestamp being previewed.
+
   const departure = departureTime ? new Date(departureTime) : new Date()
   const previewTime = new Date(departure.getTime() + forecastHour * 3600 * 1000)
   const readout = previewTime.toLocaleString(undefined, {
@@ -25,7 +20,6 @@ export default function ForecastHeatmapSlider({
     minute: '2-digit',
   })
 
-  // Play/Pause: advance one hour per second while playing.
   const timerRef = useRef(null)
   useEffect(() => {
     if (isPlaying) {

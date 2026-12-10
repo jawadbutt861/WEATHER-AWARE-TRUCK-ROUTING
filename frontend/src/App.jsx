@@ -1,11 +1,4 @@
-/**
- * App - owns all top-level state and the responsive layout.
- *
- * Desktop (>=1024px): split screen, fixed left sidebar (form + route
- * cards), full-height map on the right with floating slider + legend.
- * Tablet: collapsible sidebar drawer. Mobile: map-first flow with
- * swipeable route cards below.
- */
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CloudRainWind, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import TripInputForm from './components/TripInputForm'
@@ -51,7 +44,6 @@ export default function App() {
     }
   }
 
-  // Hourly heatmap points for the slider's current position (memoized).
   const heatmapPoints = useMemo(
     () => heatmapByHour[String(forecastHour)] || [],
     [heatmapByHour, forecastHour],
@@ -62,7 +54,6 @@ export default function App() {
     setForecastHour((h) => (typeof updater === 'function' ? updater(h) : updater))
   }, [])
 
-  // Stop playing once we've scrubbed to the end manually.
   useEffect(() => {
     if (isPlaying && forecastHour >= 48) setIsPlaying(false)
   }, [forecastHour, isPlaying])

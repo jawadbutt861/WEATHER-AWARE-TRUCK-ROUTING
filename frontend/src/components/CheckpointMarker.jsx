@@ -1,20 +1,11 @@
-/**
- * CheckpointMarker - one color-coded circle on the map per checkpoint.
- *
- * Green = Low, Yellow = Moderate, Orange = High, Red = Severe,
- * Dark Crimson/Black = No Travel.
- *
- * The popup shows every number a dispatcher needs: mile, ETA, wind,
- * rain, snow, and the final risk level (flagged if the load weight
- * escalated it).
- */
+
 import { CircleMarker, Tooltip, Popup } from 'react-leaflet'
 import { RISK_COLORS, riskInfo } from '../riskColors'
 
 export default function CheckpointMarker({ checkpoint }) {
   const color = RISK_COLORS[checkpoint.risk_level] || RISK_COLORS[1]
   const badge = riskInfo(checkpoint.risk_level)
-  // Human-readable ETA, e.g. "Jul 4, 1:15 PM"
+
   const eta = new Date(checkpoint.eta).toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',

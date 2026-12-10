@@ -1,7 +1,4 @@
-/**
- * One shared source of truth for risk-level colors, used by markers,
- * cards, legend and the heat layer so everything always matches.
- */
+
 export const RISK_COLORS = {
   1: '#16A34A', // Low - green
   2: '#EAB308', // Moderate - yellow
@@ -18,7 +15,6 @@ export const RISK_BADGES = {
   5: { label: 'No Travel', text: '#FFFFFF', bg: '#7F1D1D' },
 }
 
-/** Gradient for the 0-48h weather heat layer (leaflet.heat). */
 export const HEAT_GRADIENT = {
   0.2: 'rgba(34, 197, 94, 0.35)', // Low
   0.4: '#EAB308', // Moderate
@@ -31,7 +27,6 @@ export function riskInfo(level) {
   return RISK_BADGES[level] || RISK_BADGES[1]
 }
 
-/** "PT14H30M" or 52200 -> "14h 30m" */
 export function formatDuration(seconds) {
   const h = Math.floor(seconds / 3600)
   const m = Math.round((seconds % 3600) / 60)

@@ -1,6 +1,4 @@
-/**
- * RiskLegend - floating legend on the map, collapsible on small screens.
- */
+
 import { useState } from 'react'
 import { ListCollapse } from 'lucide-react'
 import { RISK_COLORS, riskInfo } from '../riskColors'

@@ -1,15 +1,12 @@
-/* ============================================================
-   Weather-Aware Truck Routing — Industrial Radar / Dispatch theme
-   ============================================================ */
 
-/* ---------- Design tokens ---------- */
+
 :root {
-  --bg: #F8FAFC;            /* Slate 50 */
+  --bg: #F8FAFC;            
   --surface: #FFFFFF;
   --border: #E2E8F0;
-  --text: #0F172A;          /* Slate 900 */
-  --text-muted: #475569;    /* Slate 600 */
-  --accent: #2563EB;        /* Blue 600 */
+  --text: #0F172A;          
+  --text-muted: #475569;    
+  --accent: #2563EB;        
   --accent-hover: #1D4ED8;
   --recommended-bg: #ECFDF5;
   --recommended-border: #16A34A;
@@ -29,16 +26,14 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: Inter, system-ui, sans-serif;
-  overflow: hidden; /* desktop: full-viewport dashboard */
+  overflow: hidden; 
 }
 
-/* Numbers never jitter: tabular figures everywhere metrics appear. */
 .metric-value, .readout-hour, .readout-time, .checkpoint-popup,
 .leaflet-tooltip, .slider-ticks, .route-metrics, .pill {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Cards ---------- */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -46,7 +41,6 @@ body {
   padding: 14px;
 }
 
-/* ---------- Layout: desktop split-screen ---------- */
 .app {
   display: flex;
   height: 100vh;
@@ -93,7 +87,7 @@ body {
   position: relative;
   flex: 1;
   height: 100vh;
-  min-width: 0; /* let the map actually shrink */
+  min-width: 0; 
 }
 
 .route-map {
@@ -101,7 +95,6 @@ body {
   height: 100%;
 }
 
-/* ---------- Header & form ---------- */
 .app-header h1 {
   display: flex;
   align-items: center;
@@ -206,7 +199,6 @@ body {
   padding: 8px 2px;
 }
 
-/* ---------- Route cards ---------- */
 .route-cards { display: flex; flex-direction: column; gap: 10px; }
 
 .route-card {
@@ -288,7 +280,6 @@ body {
   margin: 8px 0 0;
 }
 
-/* ---------- Floating map controls ---------- */
 .heatmap-slider {
   position: absolute;
   bottom: 18px;
@@ -366,7 +357,6 @@ body {
 .risk-legend.collapsed { padding: 6px; }
 .risk-legend.collapsed ul { display: none; }
 
-/* ---------- Map popups/tooltips ---------- */
 .checkpoint-popup { font-size: 13px; line-height: 1.5; }
 .checkpoint-popup strong { font-size: 14px; }
 .popup-risk {
@@ -384,11 +374,6 @@ body {
   font-size: 12px;
 }
 
-/* ============================================================
-   Responsiveness
-   ============================================================ */
-
-/* Tablet: 768–1023px — narrower drawer, map keeps >= 60% width */
 @media (max-width: 1023px) {
   :root { --sidebar-w: 330px; }
   .sidebar { min-width: 330px; max-width: 340px; }
@@ -396,7 +381,6 @@ body {
   .btn-icon, .route-card { min-height: 44px; }
 }
 
-/* Mobile: < 768px — map-first vertical flow, body scrolls */
 @media (max-width: 767px) {
   body { overflow: auto; }
   .app {
@@ -427,7 +411,7 @@ body {
   }
   .hour-slider { height: 36px; }
 
-  /* Route cards become a horizontal swipe deck (snap scrolling). */
+  
   .route-cards {
     flex-direction: row;
     overflow-x: auto;

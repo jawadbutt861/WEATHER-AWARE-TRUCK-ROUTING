@@ -1,14 +1,4 @@
-/**
- * RouteMap - the main map.
- *
- * - All 3 route polylines render at once: the selected one is bold and
- *   blue, alternatives are muted grey (and clickable to switch).
- * - The corridor weather heatmap (leaflet.heat) shows
- *   heatmap_by_hour[forecastHour], memoized so scrubbing stays 60fps.
- * - CheckpointMarkers appear on the active route.
- * - The map auto-fits to all routes and calls invalidateSize() when the
- *   window/drawer changes so tiles never render gray.
- */
+
 import { useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
 import { HeatLayer as LeafletHeatLayer } from 'leaflet.heat'
@@ -16,7 +6,6 @@ import { MapContainer, TileLayer, Polyline, Tooltip, useMap } from 'react-leafle
 import CheckpointMarker from './CheckpointMarker'
 import { HEAT_GRADIENT } from '../riskColors'
 
-/** Fit the map to every route whenever new routes arrive. */
 function FitBounds({ routes }) {
   const map = useMap()
   useEffect(() => {
@@ -29,13 +18,12 @@ function FitBounds({ routes }) {
   return null
 }
 
-/** Re-measure when the window resizes (fixes gray/clipped tiles). */
 function ResizeHandler() {
   const map = useMap()
   useEffect(() => {
     const onResize = () => map.invalidateSize()
     window.addEventListener('resize', onResize)
-    // Also re-check once Leaflet has painted.
+
     const t = setTimeout(onResize, 200)
     return () => {
       window.removeEventListener('resize', onResize)
@@ -45,7 +33,6 @@ function ResizeHandler() {
   return null
 }
 
-/** Thin wrapper around HeatLayer that reacts to new points. */
 function HeatLayer({ points }) {
   const map = useMap()
   const layerRef = useRef(null)
@@ -76,15 +63,12 @@ export default function RouteMap({
   const activeRoute =
     routes?.find((r) => r.route_id === selectedRouteId) || routes?.[0]
 
-  // useMemo: rebuild the heat point array ONLY when the hour changes.
   const heatPoints = useMemo(() => {
     if (!heatmapPoints || heatmapPoints.length === 0) return []
-    // heatmapPoints = [lat, lng, intensity, riskLevel]; leaflet.heat
-    // wants [lat, lng, intensity].
+
     return heatmapPoints.map(([lat, lng, intensity]) => [lat, lng, intensity])
   }, [heatmapPoints])
 
-  // Default view (Pakistan) shown before any trip is analyzed.
   const center = activeRoute
     ? [activeRoute.geometry[0][0], activeRoute.geometry[0][1]]
     : [30.3753, 69.3451] // roughly the middle of Pakistan
@@ -101,7 +85,7 @@ export default function RouteMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {/* Muted alternative routes first, so the active route paints on top. */}
+      {}
       {routes
         ?.filter((r) => r.route_id !== (activeRoute?.route_id ?? ''))
         .map((route) => (
@@ -119,7 +103,7 @@ export default function RouteMap({
           </Polyline>
         ))}
 
-      {/* The active route: bold and blue. */}
+      {}
       {activeRoute && (
         <Polyline
           positions={activeRoute.geometry}
@@ -136,7 +120,7 @@ export default function RouteMap({
 
       <HeatLayer points={heatPoints} />
 
-      {/* Checkpoints only on the active route. */}
+      {}
       {activeRoute?.checkpoints?.map((cp, i) => (
         <CheckpointMarker key={`${activeRoute.route_id}-${i}`} checkpoint={cp} />
       ))}
