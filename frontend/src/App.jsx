@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CloudRainWind, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import TripInputForm from './components/TripInputForm'
@@ -26,37 +25,33 @@ export default function App() {
     setSelectedRouteId(null)
     setHeatmapByHour({})
     setForecastHour(0)
+    setIsPlaying(false)
+
     try {
       const data = await analyzeRoutes(payload)
       setRoutes(data.routes)
-      setSelectedRouteId(data.routes.find((r) => r.is_recommended)?.route_id)
+      setSelectedRouteId(data.routes.find((r) => r.is_recommended)?.route_id ?? null)
       setHeatmapByHour(data.heatmap_by_hour || {})
       setDepartureTime(payload.departure_time)
     } catch (err) {
-      const message =
-        err?.response?.data?.error ||
-        err?.response?.data?.detail ||
-        err.message ||
-        'Something went wrong analyzing the routes.'
-      setError(message)
+      setError(err?.response?.data?.error || err?.response?.data?.detail || err.message)
     } finally {
       setIsLoading(false)
     }
   }
 
+  // All 49 hours arrived with the response, so "scrubbing" is just
+  // picking the array for the current hour out of memory.
   const heatmapPoints = useMemo(
     () => heatmapByHour[String(forecastHour)] || [],
     [heatmapByHour, forecastHour],
   )
 
   const togglePlay = useCallback(() => setIsPlaying((p) => !p), [])
-  const changeForecastHour = useCallback((updater) => {
-    setForecastHour((h) => (typeof updater === 'function' ? updater(h) : updater))
-  }, [])
 
   useEffect(() => {
     if (isPlaying && forecastHour >= 48) setIsPlaying(false)
-  }, [forecastHour, isPlaying])
+  }, [isPlaying, forecastHour])
 
   return (
     <div className="app">
@@ -91,7 +86,11 @@ export default function App() {
               />
             )}
 
-            {isLoading && <div className="loading-hint">Fetching routes, weather and risk data…</div>}
+            {isLoading && (
+              <div className="loading-hint">
+                Fetching routes, weather and risk data…
+              </div>
+            )}
           </div>
         )}
       </aside>
@@ -107,7 +106,7 @@ export default function App() {
         {routes.length > 0 && (
           <ForecastHeatmapSlider
             forecastHour={forecastHour}
-            onChangeForecastHour={changeForecastHour}
+            onChangeForecastHour={setForecastHour}
             departureTime={departureTime}
             isPlaying={isPlaying}
             onTogglePlay={togglePlay}

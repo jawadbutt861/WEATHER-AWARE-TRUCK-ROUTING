@@ -1,5 +1,4 @@
-
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { Play, Pause, CloudRainWind } from 'lucide-react'
 
 export default function ForecastHeatmapSlider({
@@ -9,10 +8,18 @@ export default function ForecastHeatmapSlider({
   isPlaying,
   onTogglePlay,
 }) {
+  // One hour per second while playing; the parent stops us at 48.
+  useEffect(() => {
+    if (!isPlaying) return
+    const id = setInterval(() => {
+      onChangeForecastHour((h) => (h >= 48 ? 0 : h + 1))
+    }, 1000)
+    return () => clearInterval(id)
+  }, [isPlaying, onChangeForecastHour])
 
-  const departure = departureTime ? new Date(departureTime) : new Date()
-  const previewTime = new Date(departure.getTime() + forecastHour * 3600 * 1000)
-  const readout = previewTime.toLocaleString(undefined, {
+  const start = departureTime ? new Date(departureTime) : new Date()
+  const at = new Date(start.getTime() + forecastHour * 3600 * 1000)
+  const readout = at.toLocaleString(undefined, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -20,22 +27,10 @@ export default function ForecastHeatmapSlider({
     minute: '2-digit',
   })
 
-  const timerRef = useRef(null)
-  useEffect(() => {
-    if (isPlaying) {
-      timerRef.current = setInterval(() => {
-        onChangeForecastHour((h) => (h >= 48 ? 0 : h + 1))
-      }, 1000)
-    }
-    return () => clearInterval(timerRef.current)
-  }, [isPlaying, onChangeForecastHour])
-
   return (
     <div className="heatmap-slider card">
       <div className="slider-head">
-        <span className="slider-title">
-          <CloudRainWind size={15} /> Forecast Timeline
-        </span>
+        <span className="slider-title"><CloudRainWind size={15} /> Forecast Timeline</span>
         <button
           type="button"
           className="btn-icon"
@@ -62,11 +57,7 @@ export default function ForecastHeatmapSlider({
         aria-label="Forecast hour offset"
       />
       <div className="slider-ticks">
-        <span>Now</span>
-        <span>+12h</span>
-        <span>+24h</span>
-        <span>+36h</span>
-        <span>+48h</span>
+        <span>Now</span><span>+12h</span><span>+24h</span><span>+36h</span><span>+48h</span>
       </div>
     </div>
   )

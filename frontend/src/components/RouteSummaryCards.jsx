@@ -1,37 +1,30 @@
-
 import { CheckCircle2, AlertOctagon, Clock, Route as RouteIcon } from 'lucide-react'
 import { riskInfo, formatDuration } from '../riskColors'
 
-export default function RouteSummaryCards({
-  routes,
-  selectedRouteId,
-  onSelectRoute,
-}) {
-  if (!routes || routes.length === 0) return null
+export default function RouteSummaryCards({ routes, selectedRouteId, onSelectRoute }) {
+  if (!routes?.length) return null
 
   return (
     <div className="route-cards">
       {routes.map((route) => {
-        const badge = riskInfo(route.metrics.average_risk_score >= 1
-          ? Math.round(route.metrics.average_risk_score)
-          : 1)
-        const isSelected = route.route_id === selectedRouteId
+        const m = route.metrics
+        const badge = riskInfo(Math.round(m.average_risk_score) || 1)
+        const classes = [
+          'route-card',
+          'card',
+          route.is_recommended && 'recommended',
+          route.route_id === selectedRouteId && 'selected',
+        ].filter(Boolean).join(' ')
+
         return (
           <button
             key={route.route_id}
             type="button"
-            className={[
-              'route-card',
-              'card',
-              route.is_recommended ? 'recommended' : '',
-              isSelected ? 'selected' : '',
-            ].join(' ')}
+            className={classes}
             onClick={() => onSelectRoute(route.route_id)}
           >
             <div className="route-card-head">
-              <span className="route-name">
-                <RouteIcon size={15} /> {route.name}
-              </span>
+              <span className="route-name"><RouteIcon size={15} /> {route.name}</span>
               {route.is_recommended && (
                 <span className="pill pill-recommended">
                   <CheckCircle2 size={13} /> Recommended
@@ -40,39 +33,33 @@ export default function RouteSummaryCards({
             </div>
 
             <div className="route-metrics">
-              <Metric label="Distance" value={`${route.distance_miles} mi`} />
-              <Metric
+              <Row label="Distance" value={`${route.distance_miles} mi`} />
+              <Row
                 label="Travel Time"
                 value={formatDuration(route.duration_seconds)}
                 icon={<Clock size={12} />}
               />
-              <Metric
+              <Row
                 label="Severe Miles"
-                value={`${route.metrics.severe_miles} mi`}
-                danger={route.metrics.severe_miles > 0}
+                value={`${m.severe_miles} mi`}
+                danger={m.severe_miles > 0}
               />
-              <Metric
+              <Row
                 label="High Miles"
-                value={`${route.metrics.high_miles} mi`}
-                danger={route.metrics.high_miles > 0}
+                value={`${m.high_miles} mi`}
+                danger={m.high_miles > 0}
               />
-              <Metric
-                label="Avg Risk"
-                value={`${route.metrics.average_risk_score}/5`}
-              />
+              <Row label="Avg Risk" value={`${m.average_risk_score}/5`} />
             </div>
 
-            {route.metrics.no_travel_miles > 0 && (
+            {m.no_travel_miles > 0 && (
               <p className="no-travel-warning">
-                <AlertOctagon size={14} /> {route.metrics.no_travel_miles} mi of
-                No Travel conditions on this route.
+                <AlertOctagon size={14} />
+                {m.no_travel_miles} mi of No Travel conditions on this route.
               </p>
             )}
 
-            <span
-              className="pill"
-              style={{ background: badge.bg, color: badge.text }}
-            >
+            <span className="pill" style={{ background: badge.bg, color: badge.text }}>
               {badge.label} avg
             </span>
 
@@ -84,7 +71,7 @@ export default function RouteSummaryCards({
   )
 }
 
-function Metric({ label, value, danger, icon }) {
+function Row({ label, value, danger, icon }) {
   return (
     <div className={'metric' + (danger ? ' metric-danger' : '')}>
       <span className="metric-label">{icon} {label}</span>
