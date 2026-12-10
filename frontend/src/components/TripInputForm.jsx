@@ -79,7 +79,7 @@ export default function TripInputForm({ onSubmit, isLoading }) {
         <input
           type="text"
           style={inputStyle}
-          placeholder="e.g. Chicago, IL"
+          placeholder="e.g. Karachi, Pakistan"
           value={form.origin}
           onChange={(e) => update('origin', e.target.value)}
         />
@@ -93,7 +93,7 @@ export default function TripInputForm({ onSubmit, isLoading }) {
         <input
           type="text"
           style={inputStyle}
-          placeholder="e.g. Denver, CO"
+          placeholder="e.g. Lahore, Pakistan"
           value={form.destination}
           onChange={(e) => update('destination', e.target.value)}
         />
