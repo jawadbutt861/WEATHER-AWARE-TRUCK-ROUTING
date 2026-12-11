@@ -1,9 +1,12 @@
-
 import axios from 'axios'
 
+const isDev = import.meta.env.DEV
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/routing',
-  timeout: 60000, // weather + routing lookups can take a few seconds
+  baseURL: isDev
+    ? 'http://localhost:8000/api/routing'
+    : '/api/routing',
+  timeout: 60000,
 })
 
 export async function analyzeRoutes(payload) {

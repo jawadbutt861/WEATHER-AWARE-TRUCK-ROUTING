@@ -79,14 +79,10 @@ CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
 ]
+
+# Allow all Vercel preview and production domains
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r'^https://.*\.vercel\.app$',
 ]
-
-# Add your Vercel domain here after deploying, e.g.:
-# CORS_ALLOWED_ORIGINS += ['https://weather-truck-routing.vercel.app']
-FRONTEND_URL = os.getenv('FRONTEND_URL', '')
-if FRONTEND_URL:
-    CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
 
 EXTERNAL_API_TIMEOUT = 20
