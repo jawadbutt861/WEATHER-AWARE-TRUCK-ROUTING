@@ -1,4 +1,4 @@
-﻿import { CircleMarker, Tooltip, Popup } from 'react-leaflet'
+import { CircleMarker, Tooltip, Popup } from 'react-leaflet'
 import { RISK_COLORS, riskInfo } from '../riskColors'
 
 export default function CheckpointMarker({ checkpoint }) {
