@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Truck, MapPin, Calendar, Weight, Search, Loader2, LocateFixed, ChevronDown, ChevronUp } from 'lucide-react'
+import { Truck, MapPin, Calendar, Weight, Ruler, Search, Loader2, LocateFixed } from 'lucide-react'
 import { kgToLbs } from '../riskColors'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -24,13 +24,20 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
   const wrapper = useRef(null)
 
   async function fetchSuggestions(q) {
-    if (q.length < 3) { setSuggestions([]); return }
+    if (q.length < 2) { setSuggestions([]); return }
     try {
       const r = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`
+        `https://nominatim.openstreetmap.org/search?format=json&limit=6&featuretype=city&q=${encodeURIComponent(q)}`
       )
       const data = await r.json()
-      setSuggestions(data.map((d) => d.display_name))
+      const cities = data
+        .filter((d) => ['city', 'town', 'village', 'administrative'].includes(d.type) || d.class === 'place')
+        .map((d) => {
+          const parts = d.display_name.split(',')
+          return parts.slice(0, 2).join(',').trim()
+        })
+      const unique = [...new Set(cities)]
+      setSuggestions(unique.slice(0, 5))
       setOpen(true)
     } catch {
       setSuggestions([])
@@ -98,7 +105,6 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
     interval_miles: '25',
   }))
   const [errors, setErrors] = useState({})
-  const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const set = (field) => (val) =>
     setForm((f) => ({ ...f, [field]: typeof val === 'string' ? val : val.target.value }))
@@ -109,10 +115,11 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       const { latitude: lat, longitude: lng } = pos.coords
       try {
         const r = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10`
         )
         const d = await r.json()
-        set('origin')(d.display_name || `${lat},${lng}`)
+        const parts = (d.display_name || '').split(',')
+        set('origin')(parts.slice(0, 2).join(',').trim())
       } catch {
         set('origin')(`${lat},${lng}`)
       }
@@ -160,7 +167,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
         label="Origin"
         value={form.origin}
         onChange={set('origin')}
-        placeholder="e.g. Karachi, Pakistan"
+        placeholder="e.g. Karachi"
         onGeolocate={geolocate}
       />
       {errors.origin && <p className="field-error">{errors.origin}</p>}
@@ -169,7 +176,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
         label="Destination"
         value={form.destination}
         onChange={set('destination')}
-        placeholder="e.g. Lahore, Pakistan"
+        placeholder="e.g. Lahore"
       />
       {errors.destination && <p className="field-error">{errors.destination}</p>}
 
@@ -186,43 +193,31 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
 
       <label className="field">
         <span className="field-label">
-          <Weight size={14} /> Load Weight ({isMetric ? 'kg' : 'lbs'})
+          <Weight size={14} /> Load Weight
+          <span className="units-inline-toggle" onClick={onToggleUnits}>
+            {isMetric ? 'kg' : 'lbs'} · switch
+          </span>
         </span>
         <input
           type="number"
           min="0"
           step={isMetric ? '50' : '100'}
           style={{ minHeight: 44, fontSize: 16 }}
-          placeholder={isMetric ? 'e.g. 15000' : 'e.g. 35000'}
+          placeholder={isMetric ? 'e.g. 15000 kg' : 'e.g. 35000 lbs'}
           value={form.load_weight}
           onChange={set('load_weight')}
         />
         {errors.load_weight && <p className="field-error">{errors.load_weight}</p>}
       </label>
 
-      <button
-        type="button"
-        className="advanced-toggle"
-        onClick={() => setAdvancedOpen((o) => !o)}
-      >
-        {advancedOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        Advanced Options
-      </button>
-
-      {advancedOpen && (
-        <label className="field">
-          <span className="field-label">Weather Check Frequency</span>
-          <select
-            style={{ minHeight: 44, fontSize: 16 }}
-            value={form.interval_miles}
-            onChange={set('interval_miles')}
-          >
-            <option value="10">Every 10 miles (most detailed)</option>
-            <option value="25">Every 25 miles (recommended)</option>
-            <option value="50">Every 50 miles (fastest)</option>
-          </select>
-        </label>
-      )}
+      <label className="field">
+        <span className="field-label"><Ruler size={14} /> Sampling Interval (miles)</span>
+        <select style={{ minHeight: 44, fontSize: 16 }} value={form.interval_miles} onChange={set('interval_miles')}>
+          <option value="10">Every 10 miles</option>
+          <option value="25">Every 25 miles</option>
+          <option value="50">Every 50 miles</option>
+        </select>
+      </label>
 
       <button type="submit" className="btn-primary" disabled={isLoading}>
         {isLoading

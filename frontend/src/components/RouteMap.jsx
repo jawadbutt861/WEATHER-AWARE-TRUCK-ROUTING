@@ -119,6 +119,7 @@ export default function RouteMap({ routes, selectedRouteId, onSelectRoute, heatm
         <CheckpointMarker key={`${active.route_id}-${i}`} checkpoint={cp} />
       ))}
 
+
       <FitToRoutes routes={routes} />
       <KeepSized />
     </MapContainer>
