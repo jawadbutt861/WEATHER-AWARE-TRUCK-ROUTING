@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from django.test import TestCase
 from rest_framework.test import APIRequestFactory
+from .serializers import AnalyzeRoutesSerializer
 from .services import risk_engine, sampler, recommender, weather
 from .services.geocoding import suggest_cities
 from .views import AnalyzeRoutesView, CityAutocompleteView
@@ -39,8 +40,6 @@ class CityAutocompleteTests(TestCase):
 class DepartureComparisonTests(TestCase):
 
     def test_compare_rejects_departure_beyond_forecast_horizon(self):
-        from .serializers import AnalyzeRoutesSerializer
-
         payload = {
             "origin": "Chicago",
             "destination": "Denver",
@@ -53,6 +52,19 @@ class DepartureComparisonTests(TestCase):
 
         self.assertFalse(serializer.is_valid())
         self.assertIn("departure_time", serializer.errors)
+
+    def test_comparison_is_opt_in_for_api_clients(self):
+        payload = {
+            "origin": "Chicago",
+            "destination": "Denver",
+            "departure_time": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
+            "load_weight": 20000,
+            "interval_miles": "25",
+        }
+        serializer = AnalyzeRoutesSerializer(data=payload)
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertFalse(serializer.validated_data["compare_departures"])
 
     @patch("routing.views.weather.fetch_corridor_heatmap", return_value={"0": []})
     @patch("routing.views.weather.fetch_checkpoint_weather_many")
@@ -96,6 +108,9 @@ class DepartureComparisonTests(TestCase):
         self.assertEqual(times[2] - times[0], timedelta(hours=6))
         self.assertEqual([item["routes"][0]["route_id"] for item in comparisons], ["A", "A", "A"])
         self.assertEqual(len(fetch_weather.call_args.args[0]), 3)
+        geocode.assert_any_call("Chicago")
+        geocode.assert_any_call("Denver")
+        fetch_heatmap.assert_called_once()
 
 
 class BatchedCheckpointWeatherTests(TestCase):
@@ -162,6 +177,7 @@ class BaseWeatherClassificationTests(TestCase):
         self.assertEqual(risk_engine.classify_base_weather(0, 0.1, 0), 2)
         self.assertEqual(risk_engine.classify_base_weather(0, 0.25, 0), 3)
         self.assertEqual(risk_engine.classify_base_weather(0, 0.5, 0), 4)
+        self.assertEqual(risk_engine.classify_base_weather(0, 1.0, 0), 5)
         self.assertEqual(risk_engine.classify_base_weather(0, 1.01, 0), 5)
 
     def test_snow_levels(self):
@@ -169,6 +185,7 @@ class BaseWeatherClassificationTests(TestCase):
         self.assertEqual(risk_engine.classify_base_weather(0, 0, 0.5), 2)
         self.assertEqual(risk_engine.classify_base_weather(0, 0, 1.0), 3)
         self.assertEqual(risk_engine.classify_base_weather(0, 0, 2.0), 4)
+        self.assertEqual(risk_engine.classify_base_weather(0, 0, 3.0), 5)
         self.assertEqual(risk_engine.classify_base_weather(0, 0, 3.1), 5)
 
     def test_worst_condition_wins(self):

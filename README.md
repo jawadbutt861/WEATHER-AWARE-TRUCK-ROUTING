@@ -8,7 +8,7 @@ load weight.
 
 ```
 POST /api/routing/analyze/
-{ origin, destination, departure_time, load_weight, interval_miles }
+{ origin, destination, departure_time, load_weight, interval_miles, compare_departures }
         |
         v
 [1] Validate input (serializers.py)
@@ -21,7 +21,7 @@ POST /api/routing/analyze/
 [8] Rank routes and pick a winner        (recommender.py)
         |
         v
-{ routes: [...], heatmap_by_hour: { "0".."48": [[lat,lng,intensity,risk],...] } }
+{ routes: [...], heatmap_by_hour: { "0".."48": [[lat,lng,risk_intensity,risk,wind,rain,snow],...] } }
 ```
 
 ### Risk thresholds (worst of wind / rain / snow wins)
@@ -32,7 +32,7 @@ POST /api/routing/analyze/
 | 2 Moderate | 25–34 | 0.10–0.25 | 0.5–1.0 |
 | 3 High | 35–44 | 0.25–0.50 | 1.0–2.0 |
 | 4 Severe | 45–54 | 0.50–1.00 | 2.0–3.0 |
-| 5 No Travel | ≥ 55 | > 1.00 | > 3.0 |
+| 5 No Travel | ≥ 55 | ≥ 1.00 | ≥ 3.0 |
 
 ### Load-weight escalation rules
 
@@ -60,7 +60,7 @@ python -m venv venv
 venv\Scripts\pip install -r requirements.txt   # Windows
 # (macOS/Linux: source venv/bin/activate && pip install -r requirements.txt)
 venv\Scripts\python manage.py migrate
-venv\Scripts\python manage.py test             # 16 unit tests
+venv\Scripts\python manage.py test             # 21 unit tests
 venv\Scripts\python manage.py runserver 8000
 ```
 
@@ -83,7 +83,11 @@ The frontend expects the backend at `http://localhost:8000/api/routing`
 - Always 3 route options: when the routing API returns fewer alternatives,
   detour routes through a via-point are synthesized and deduplicated.
 - Compare all 3 route options side by side with safety metrics.
-- Recommended route highlighted with a green card and reason.
+- Recommended route highlighted with a clear safety rationale.
+- Inline trip-form guidance, keyboard-selectable city suggestions, and clearer
+  validation and location-permission errors.
+- Optional comparison of route risks at the selected departure time, +3h, and +6h.
+- Map weather layers for combined risk, wind, rain, or snow.
 - Color-coded checkpoints (mile, ETA, wind, rain, snow, risk, load escalation).
 - 0–48h forecast heatmap slider with Play/Pause; all hours pre-fetched so
   scrubbing makes zero extra API calls.
@@ -107,12 +111,17 @@ municipality names for the autocomplete menu:
   "destination": "Denver, CO",
   "departure_time": "2026-12-11T08:00:00Z",
   "load_weight": 35000,
-  "interval_miles": "25"
+  "interval_miles": "25",
+  "compare_departures": true
 }
 ```
 
+When `compare_departures` is true, the response includes route recommendations
+and safety metrics for the selected time, three hours later, and six hours later.
+It defaults to false for API clients that omit the field.
+
 Errors: `400` for invalid input, `502` when an external service fails
-(unreachable, unknown place, departure outside the 8-day forecast window).
+(unreachable, unknown place, departure outside the forecast window).
 
 ## Project structure
 

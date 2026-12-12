@@ -11,8 +11,8 @@ const LAYERS = [
 
 const WEATHER_LABELS = {
   wind: ['< 25 mph', '25–34 mph', '35–44 mph', '45–54 mph', '55+ mph'],
-  rain: ['< 0.10 in/hr', '0.10–0.24 in/hr', '0.25–0.49 in/hr', '0.50–1.00 in/hr', '> 1.00 in/hr'],
-  snow: ['< 0.5 in/hr', '0.5–0.9 in/hr', '1.0–1.9 in/hr', '2.0–3.0 in/hr', '> 3.0 in/hr'],
+  rain: ['< 0.10 in/hr', '0.10–0.24 in/hr', '0.25–0.49 in/hr', '0.50–0.99 in/hr', '1.00+ in/hr'],
+  snow: ['< 0.5 in/hr', '0.5–0.9 in/hr', '1.0–1.9 in/hr', '2.0–2.9 in/hr', '3.0+ in/hr'],
 }
 
 const LAYER_COLORS = {

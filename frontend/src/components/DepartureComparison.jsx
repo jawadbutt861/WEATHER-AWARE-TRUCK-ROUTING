@@ -44,6 +44,7 @@ export default function DepartureComparison({ comparisons, units }) {
               <dl className="comparison-metrics">
                 <div><dt>No Travel</dt><dd>{distance(metrics.no_travel_miles)}</dd></div>
                 <div><dt>Severe</dt><dd>{distance(metrics.severe_miles)}</dd></div>
+                <div><dt>High risk</dt><dd>{distance(metrics.high_miles)}</dd></div>
                 <div><dt>Avg risk</dt><dd>{metrics.average_risk_score}/5</dd></div>
                 <div><dt>Drive</dt><dd>{formatDuration(recommended.duration_seconds)}</dd></div>
                 <div className="comparison-arrival">

@@ -66,14 +66,14 @@ export default function App() {
         ? Object.values(responseErrors).flat().join(' ')
         : ''
       const msg = responseErrors?.error || responseErrors?.detail || validationMessage || err.message || 'Something went wrong.'
-      const human = humanizeError(msg)
+      const human = humanizeError(msg, err?.response?.status)
       setError(human)
     } finally {
       setIsLoading(false)
     }
   }
 
-  function humanizeError(msg) {
+  function humanizeError(msg, statusCode) {
     if (!msg) return { text: 'Something went wrong. Please try again.', retryable: true }
     const lower = String(msg).toLowerCase()
     if (lower.includes('could not find location') || lower.includes('geocod'))
@@ -88,7 +88,9 @@ export default function App() {
       return { text: 'Choose a departure time that leaves room for the +3h and +6h comparisons.', retryable: false }
     if (lower.includes('network error') || lower.includes('failed to fetch'))
       return { text: 'Could not reach the routing service. Check your connection and try again.', retryable: true }
-    return { text: msg, retryable: true }
+    if (statusCode >= 500)
+      return { text: 'A routing or data service had a problem. Please try again shortly.', retryable: true }
+    return { text: String(msg), retryable: true }
   }
 
   const heatmapPoints = useMemo(
@@ -145,7 +147,7 @@ export default function App() {
 
             {error && (
               <div className="error-banner" role="alert">
-                <p role="alert">{error.text}</p>
+                <p>{error.text}</p>
                 {error.retryable && lastPayload && (
                   <button className="retry-btn" onClick={() => handleSubmit(lastPayload)}>
                     <RefreshCw size={13} /> Retry

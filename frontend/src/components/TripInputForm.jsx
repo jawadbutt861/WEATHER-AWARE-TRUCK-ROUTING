@@ -34,7 +34,7 @@ const WEIGHT_PRESETS = [
 ]
 
 function LocationInput({
-  label, value, onChange, placeholder, onGeolocate, error, locationError,
+  label, value, onChange, placeholder, onGeolocate, error, locationError, isLocating,
 }) {
   const [suggestions, setSuggestions] = useState([])
   const [open, setOpen] = useState(false)
@@ -87,6 +87,7 @@ function LocationInput({
     clearTimeout(timer.current)
     onChange(s)
     setSuggestions([])
+    setActiveSuggestion(-1)
     setSearching(false)
     setSearchError('')
     setOpen(false)
@@ -117,6 +118,7 @@ function LocationInput({
       if (wrapper.current && !wrapper.current.contains(e.target)) {
         ++requestId.current
         clearTimeout(timer.current)
+        setActiveSuggestion(-1)
         setSearching(false)
         setOpen(false)
       }
@@ -142,23 +144,31 @@ function LocationInput({
           aria-autocomplete="list" aria-expanded={open}
           aria-controls={listId}
           aria-activedescendant={activeSuggestion >= 0 ? `${listId}-${activeSuggestion}` : undefined}
+          aria-describedby={[
+            `${listId}-hint`,
+            error ? `${listId}-error` : null,
+            locationError ? `${listId}-location-error` : null,
+          ].filter(Boolean).join(' ')}
+          aria-errormessage={error ? `${listId}-error` : undefined}
           autoComplete="off"
         />
         {onGeolocate && (
           <button type="button" className="btn-icon geo-btn" onClick={onGeolocate}
-            title="Use current location" aria-label="Use current location">
-            <LocateFixed size={16} />
+            title={isLocating ? 'Finding your city' : 'Use current location'}
+            aria-label={isLocating ? 'Finding your city' : 'Use current location'}
+            disabled={isLocating}>
+            {isLocating ? <Loader2 size={16} className="spin" /> : <LocateFixed size={16} />}
           </button>
         )}
       </div>
-      <p className="field-hint">Type at least 2 letters, then select a city.</p>
+      <p className="field-hint" id={`${listId}-hint`}>Type at least 2 letters, then select a city.</p>
       {open && suggestions.length > 0 && (
         <ul className="autocomplete-list" id={listId} role="listbox" aria-label={`${label} city suggestions`}>
           {suggestions.map((s, i) => (
             <li
               key={i} id={`${listId}-${i}`} role="option" aria-selected={i === activeSuggestion}
               className={i === activeSuggestion ? 'active' : ''}
-              onMouseDown={(e) => { e.preventDefault(); pick(s) }}
+              onPointerDown={(e) => { e.preventDefault(); pick(s) }}
             >
               {s}
             </li>
@@ -167,8 +177,8 @@ function LocationInput({
       )}
       {open && searching && <p className="autocomplete-status">Searching cities…</p>}
       {searchError && <p className="autocomplete-status" role="status">{searchError}</p>}
-      {error && <p className="field-error" role="alert">{error}</p>}
-      {locationError && <p className="field-error" role="alert">{locationError}</p>}
+      {error && <p className="field-error" id={`${listId}-error`} role="alert">{error}</p>}
+      {locationError && <p className="field-error" id={`${listId}-location-error`} role="alert">{locationError}</p>}
     </div>
   )
 }
@@ -184,6 +194,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
   const [errors, setErrors] = useState({})
   const [compareDepartures, setCompareDepartures] = useState(true)
   const [locationError, setLocationError] = useState('')
+  const [isLocating, setIsLocating] = useState(false)
 
   const set = (field) => (val) => {
     setForm((f) => ({ ...f, [field]: typeof val === 'string' ? val : val.target.value }))
@@ -212,6 +223,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       setLocationError('This browser does not support location. Enter your city manually.')
       return
     }
+    setIsLocating(true)
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const { latitude: lat, longitude: lng } = pos.coords
       try {
@@ -224,6 +236,8 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
         set('origin')(city)
       } catch {
         setLocationError('Could not find a city at your location. Enter it manually.')
+      } finally {
+        setIsLocating(false)
       }
     }, (positionError) => {
       const message = positionError.code === GEO_PERMISSION_DENIED
@@ -232,6 +246,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
           ? 'Location lookup timed out. Try again or enter a city manually.'
           : 'Could not get your location. Check device location settings or enter a city manually.'
       setLocationError(message)
+      setIsLocating(false)
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 })
   }
 
@@ -278,6 +293,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       <LocationInput
         label="Origin" value={form.origin} placeholder="e.g. Karachi"
         onGeolocate={geolocate} error={errors.origin} locationError={locationError}
+        isLocating={isLocating}
         onChange={(value) => { set('origin')(value); setLocationError('') }}
       />
 
@@ -286,20 +302,24 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
         placeholder="e.g. Lahore" error={errors.destination}
       />
 
-      <label className="field">
-        <span className="field-label"><Calendar size={14} /> Departure Date &amp; Time</span>
+      <div className="field">
+        <label className="field-label" htmlFor="departure-time">
+          <Calendar size={14} /> Departure Date &amp; Time
+        </label>
         <input type="datetime-local" style={{ minHeight: 44, fontSize: 16 }}
+          id="departure-time"
           min={toLocalInput(nextHour())}
           max={toLocalInput(new Date(Date.now() + (8 * 24 - (compareDepartures ? 6 : 0)) * 3600000))}
           aria-invalid={Boolean(errors.departure_time)}
+          aria-describedby={errors.departure_time ? 'departure-time-hint departure-time-error' : 'departure-time-hint'}
           value={form.departure_time} onChange={set('departure_time')} />
-        <p className="field-hint">Times use your device’s local timezone.</p>
-        {errors.departure_time && <p className="field-error" role="alert">{errors.departure_time}</p>}
-      </label>
+        <p className="field-hint" id="departure-time-hint">Times use your device’s local timezone.</p>
+        {errors.departure_time && <p className="field-error" id="departure-time-error" role="alert">{errors.departure_time}</p>}
+      </div>
 
       <div className="field">
         <div className="weight-label-row">
-          <span className="field-label"><Weight size={14} /> Load Weight</span>
+          <label className="field-label" htmlFor="load-weight"><Weight size={14} /> Load Weight</label>
           <button type="button" className="unit-pill-btn" onClick={onToggleUnits}>
             <span className={isMetric ? '' : 'active'}>lbs</span>
             <span className="unit-divider">/</span>
@@ -307,14 +327,16 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
           </button>
         </div>
         <input
+          id="load-weight"
           type="number" min="0" step={isMetric ? '50' : '100'}
           style={{ minHeight: 44, fontSize: 16 }}
           placeholder={isMetric ? 'e.g. 15000' : 'e.g. 35000'}
           value={form.load_weight}
           aria-invalid={Boolean(errors.load_weight)}
+          aria-describedby={errors.load_weight ? 'load-weight-hint load-weight-error' : 'load-weight-hint'}
           onChange={set('load_weight')}
         />
-        <p className="field-hint">Affects how wind risk is scored for your truck.</p>
+        <p className="field-hint" id="load-weight-hint">Affects how wind risk is scored for your truck.</p>
         <div className="weight-presets">
           {WEIGHT_PRESETS.map((p) => {
             const displayVal = isMetric ? Math.round(p.lbs * 0.453592) : p.lbs
@@ -332,18 +354,22 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
             )
           })}
         </div>
-        {errors.load_weight && <p className="field-error" role="alert">{errors.load_weight}</p>}
+        {errors.load_weight && <p className="field-error" id="load-weight-error" role="alert">{errors.load_weight}</p>}
       </div>
 
-      <label className="field">
-        <span className="field-label"><Ruler size={14} /> Sampling Interval (miles)</span>
-        <select style={{ minHeight: 44, fontSize: 16 }} value={form.interval_miles} onChange={set('interval_miles')}>
+      <div className="field">
+        <label className="field-label" htmlFor="sampling-interval"><Ruler size={14} /> Sampling Interval (miles)</label>
+        <select
+          id="sampling-interval" style={{ minHeight: 44, fontSize: 16 }}
+          aria-describedby="sampling-interval-hint"
+          value={form.interval_miles} onChange={set('interval_miles')}
+        >
           <option value="10">Every 10 miles</option>
           <option value="25">Every 25 miles</option>
           <option value="50">Every 50 miles</option>
         </select>
-        <p className="field-hint">Closer spacing gives more detailed checkpoint weather.</p>
-      </label>
+        <p className="field-hint" id="sampling-interval-hint">Closer spacing gives more detailed checkpoint weather.</p>
+      </div>
 
       <label className="departure-compare-toggle">
         <input
