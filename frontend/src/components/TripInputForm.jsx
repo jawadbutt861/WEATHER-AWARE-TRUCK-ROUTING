@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Truck, MapPin, Calendar, Weight, Ruler, Search, Loader2, LocateFixed } from 'lucide-react'
 import { kgToLbs } from '../riskColors'
+import { autocompleteCities } from '../api/routingApi'
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -32,40 +33,71 @@ const WEIGHT_PRESETS = [
 function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
   const [suggestions, setSuggestions] = useState([])
   const [open, setOpen] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const timer = useRef(null)
+  const requestId = useRef(0)
   const wrapper = useRef(null)
 
-  async function fetchSuggestions(q) {
-    if (q.length < 2) { setSuggestions([]); return }
+  async function fetchSuggestions(q, currentRequest) {
+    setSearching(true)
     try {
-      const r = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=10&featuretype=city&q=${encodeURIComponent(q)}`
-      )
-      const data = await r.json()
-      const cities = data
-        .filter((d) => d.class === 'place' || ['city', 'town', 'village'].includes(d.type))
-        .map((d) => {
-          const parts = d.display_name.split(',').map((p) => p.trim())
-          return parts[0]
-        })
-        .filter(Boolean)
-      setSuggestions([...new Set(cities)].slice(0, 6))
+      const cities = await autocompleteCities(q)
+      if (currentRequest !== requestId.current) return
+      setSuggestions(cities)
+      setSearchError('')
       setOpen(true)
-    } catch { setSuggestions([]) }
+    } catch {
+      if (currentRequest !== requestId.current) return
+      setSuggestions([])
+      setSearchError('City search is unavailable. Try again later.')
+      setOpen(false)
+    } finally {
+      if (currentRequest === requestId.current) setSearching(false)
+    }
   }
 
   function handleChange(e) {
-    onChange(e.target.value)
+    const query = e.target.value
+    onChange(query)
+    const currentRequest = ++requestId.current
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => fetchSuggestions(e.target.value), 350)
+    setSuggestions([])
+    setSearchError('')
+    setSearching(false)
+    if (query.trim().length < 2) {
+      setOpen(false)
+      return
+    }
+    setOpen(true)
+    timer.current = setTimeout(() => fetchSuggestions(query.trim(), currentRequest), 350)
   }
 
-  function pick(s) { onChange(s); setSuggestions([]); setOpen(false) }
+  function pick(s) {
+    ++requestId.current
+    clearTimeout(timer.current)
+    onChange(s)
+    setSuggestions([])
+    setSearching(false)
+    setSearchError('')
+    setOpen(false)
+  }
 
   useEffect(() => {
-    const outside = (e) => { if (wrapper.current && !wrapper.current.contains(e.target)) setOpen(false) }
+    const outside = (e) => {
+      if (wrapper.current && !wrapper.current.contains(e.target)) {
+        ++requestId.current
+        clearTimeout(timer.current)
+        setSearching(false)
+        setOpen(false)
+      }
+    }
     document.addEventListener('mousedown', outside)
-    return () => document.removeEventListener('mousedown', outside)
+    return () => {
+      document.removeEventListener('mousedown', outside)
+      clearTimeout(timer.current)
+      ++requestId.current
+    }
   }, [])
 
   return (
@@ -76,6 +108,7 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
           type="text" style={{ minHeight: 44, fontSize: 16 }}
           placeholder={placeholder} value={value}
           onChange={handleChange} onFocus={() => suggestions.length && setOpen(true)}
+          aria-autocomplete="list" aria-expanded={open}
           autoComplete="off"
         />
         {onGeolocate && (
@@ -89,6 +122,8 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
           {suggestions.map((s, i) => <li key={i} onMouseDown={() => pick(s)}>{s}</li>)}
         </ul>
       )}
+      {open && searching && <p className="autocomplete-status">Searching cities…</p>}
+      {searchError && <p className="autocomplete-status" role="status">{searchError}</p>}
     </div>
   )
 }

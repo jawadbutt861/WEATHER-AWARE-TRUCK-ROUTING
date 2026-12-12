@@ -60,12 +60,14 @@ python -m venv venv
 venv\Scripts\pip install -r requirements.txt   # Windows
 # (macOS/Linux: source venv/bin/activate && pip install -r requirements.txt)
 venv\Scripts\python manage.py migrate
-venv\Scripts\python manage.py test             # 14 unit tests
+venv\Scripts\python manage.py test             # 17 unit tests
 venv\Scripts\python manage.py runserver 8000
 ```
 
-No API keys are required. The `.env` file only holds Django settings; see
-`.env.example`.
+Route analysis requires no API key. City autocomplete uses the OpenRouteService
+Geocoding API; set `OPENROUTESERVICE_API_KEY` in `backend/.env` to enable global
+city suggestions. Route analysis continues to use the key-free Open-Meteo
+geocoder.
 
 ### Frontend (React + Vite)
 
@@ -91,6 +93,13 @@ The frontend expects the backend at `http://localhost:8000/api/routing`
   map-first vertical flow with swipeable route cards on mobile.
 
 ## API
+
+`GET /api/routing/autocomplete/?q=<query>` returns up to six city, town, or
+municipality names for the autocomplete menu:
+
+```json
+{ "suggestions": ["Karachi", "Karachi City"] }
+```
 
 `POST /api/routing/analyze/`
 

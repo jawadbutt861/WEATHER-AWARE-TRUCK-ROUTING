@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import AnalyzeRoutesSerializer
+from .serializers import AnalyzeRoutesSerializer, CityAutocompleteSerializer
 from .services import geocoding, recommender, risk_engine, route_engine, sampler, weather
 
 
@@ -61,3 +61,19 @@ class AnalyzeRoutesView(APIView):
             return Response({"error": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
 
         return Response({"routes": routes, "heatmap_by_hour": heatmap})
+
+
+class CityAutocompleteView(APIView):
+    def get(self, request):
+        query = CityAutocompleteSerializer(data=request.query_params)
+        if not query.is_valid():
+            return Response(query.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            suggestions = geocoding.suggest_cities(query.validated_data["q"])
+        except geocoding.GeocodingConfigurationError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        except geocoding.GeocodingError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+
+        return Response({"suggestions": suggestions})

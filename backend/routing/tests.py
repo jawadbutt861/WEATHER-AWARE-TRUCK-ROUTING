@@ -1,6 +1,45 @@
 from datetime import datetime, timezone
+from unittest.mock import patch
 from django.test import TestCase
+from django.test import override_settings
+from rest_framework.test import APIRequestFactory
 from .services import risk_engine, sampler, recommender
+from .services.geocoding import GeocodingConfigurationError, suggest_cities
+from .views import CityAutocompleteView
+
+
+class CityAutocompleteTests(TestCase):
+
+    @patch("routing.views.geocoding.suggest_cities", return_value=["Springfield"])
+    def test_api_returns_city_name_suggestions(self, suggest):
+        request = APIRequestFactory().get("/api/routing/autocomplete/", {"q": "Spring"})
+        response = CityAutocompleteView.as_view()(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"suggestions": ["Springfield"]})
+        suggest.assert_called_once_with("Spring")
+
+    @override_settings(OPENROUTESERVICE_API_KEY="test-key")
+    @patch("routing.services.geocoding.requests.get")
+    def test_only_city_layers_and_names_are_returned(self, get):
+        get.return_value.json.return_value = {
+            "features": [
+                {"properties": {"layer": "locality", "name": "Springfield"}},
+                {"properties": {"layer": "localadmin", "name": "Springfield"}},
+                {"properties": {"layer": "country", "name": "United States"}},
+                {"properties": {"layer": "street", "name": "Main Street"}},
+                {"properties": {"layer": "locality", "name": "  "}},
+            ]
+        }
+
+        self.assertEqual(suggest_cities("Spring"), ["Springfield"])
+        get.assert_called_once()
+        self.assertEqual(get.call_args.kwargs["headers"], {"Authorization": "test-key"})
+
+    @override_settings(OPENROUTESERVICE_API_KEY="")
+    def test_missing_api_key_is_reported(self):
+        with self.assertRaises(GeocodingConfigurationError):
+            suggest_cities("Spring")
 
 class BaseWeatherClassificationTests(TestCase):
 

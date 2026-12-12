@@ -17,3 +17,7 @@ class AnalyzeRoutesSerializer(serializers.Serializer):
             raise serializers.ValidationError("Load weight looks unrealistic (max 200000 lbs).")
         return value
 
+
+class CityAutocompleteSerializer(serializers.Serializer):
+    q = serializers.CharField(min_length=2, max_length=100, trim_whitespace=True)
+
