@@ -18,33 +18,15 @@ function toLocalInput(date) {
 }
 
 const DEMO_TRIPS = [
-  {
-    label: '🛣️ Normal Trip',
-    origin: 'Karachi',
-    destination: 'Lahore',
-    load_weight: 20000,
-    interval_miles: '25',
-  },
-  {
-    label: '💨 Heavy Load + Wind Test',
-    origin: 'Karachi',
-    destination: 'Islamabad',
-    load_weight: 45000,
-    interval_miles: '10',
-  },
-  {
-    label: '❄️ Northern Snow Corridor',
-    origin: 'Lahore',
-    destination: 'Peshawar',
-    load_weight: 35000,
-    interval_miles: '25',
-  },
+  { label: '🛣️ Normal Trip',           origin: 'Karachi',  destination: 'Lahore',    load_weight: 20000, interval_miles: '25' },
+  { label: '💨 Heavy Load + Wind Test', origin: 'Karachi',  destination: 'Islamabad', load_weight: 45000, interval_miles: '10' },
+  { label: '❄️ Northern Snow Corridor', origin: 'Lahore',   destination: 'Peshawar',  load_weight: 35000, interval_miles: '25' },
 ]
 
 const WEIGHT_PRESETS = [
-  { label: '15,000', value: 15000 },
-  { label: '35,000', value: 35000 },
-  { label: '45,000', value: 45000 },
+  { lbs: 15000 },
+  { lbs: 35000 },
+  { lbs: 45000 },
 ]
 
 function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
@@ -57,13 +39,17 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
     if (q.length < 2) { setSuggestions([]); return }
     try {
       const r = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=6&featuretype=city&q=${encodeURIComponent(q)}`
+        `https://nominatim.openstreetmap.org/search?format=json&limit=10&featuretype=city&q=${encodeURIComponent(q)}`
       )
       const data = await r.json()
       const cities = data
-        .filter((d) => ['city', 'town', 'village', 'administrative'].includes(d.type) || d.class === 'place')
-        .map((d) => d.display_name.split(',').slice(0, 2).join(',').trim())
-      setSuggestions([...new Set(cities)].slice(0, 5))
+        .filter((d) => d.class === 'place' || ['city', 'town', 'village'].includes(d.type))
+        .map((d) => {
+          const parts = d.display_name.split(',').map((p) => p.trim())
+          return parts[0]
+        })
+        .filter(Boolean)
+      setSuggestions([...new Set(cities)].slice(0, 6))
       setOpen(true)
     } catch { setSuggestions([]) }
   }
@@ -138,7 +124,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       try {
         const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10`)
         const d = await r.json()
-        set('origin')(d.display_name.split(',').slice(0, 2).join(',').trim())
+        set('origin')(d.display_name.split(',')[0].trim())
       } catch { set('origin')(`${lat},${lng}`) }
     })
   }
@@ -170,12 +156,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
 
   return (
     <form className="trip-form card" onSubmit={handleSubmit} noValidate>
-      <div className="form-header">
-        <h2 className="section-title"><Truck size={18} /> Plan a Trip</h2>
-        <button type="button" className="units-toggle" onClick={onToggleUnits}>
-          {isMetric ? '🌍 km / kg' : '🇺🇸 mi / lbs'}
-        </button>
-      </div>
+      <h2 className="section-title"><Truck size={18} /> Plan a Trip</h2>
 
       <div className="demo-trips">
         {DEMO_TRIPS.map((t) => (
@@ -198,31 +179,41 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
         {errors.departure_time && <p className="field-error">{errors.departure_time}</p>}
       </label>
 
-      <label className="field">
-        <span className="field-label">
-          <Weight size={14} /> Load Weight
-          <span className="units-inline-toggle" onClick={onToggleUnits}>
-            {isMetric ? 'kg' : 'lbs'} · switch
-          </span>
-        </span>
-        <input type="number" min="0" step={isMetric ? '50' : '100'}
+      <div className="field">
+        <div className="weight-label-row">
+          <span className="field-label"><Weight size={14} /> Load Weight</span>
+          <button type="button" className="unit-pill-btn" onClick={onToggleUnits}>
+            <span className={isMetric ? '' : 'active'}>lbs</span>
+            <span className="unit-divider">/</span>
+            <span className={isMetric ? 'active' : ''}>kg</span>
+          </button>
+        </div>
+        <input
+          type="number" min="0" step={isMetric ? '50' : '100'}
           style={{ minHeight: 44, fontSize: 16 }}
-          placeholder={isMetric ? 'e.g. 15000 kg' : 'e.g. 35000 lbs'}
-          value={form.load_weight} onChange={set('load_weight')} />
+          placeholder={isMetric ? 'e.g. 15000' : 'e.g. 35000'}
+          value={form.load_weight}
+          onChange={set('load_weight')}
+        />
         <div className="weight-presets">
           {WEIGHT_PRESETS.map((p) => {
-            const display = isMetric ? `${Math.round(p.value * 0.453592).toLocaleString()} kg` : `${p.label} lbs`
-            const val = isMetric ? String(Math.round(p.value * 0.453592)) : String(p.value)
+            const displayVal = isMetric ? Math.round(p.lbs * 0.453592) : p.lbs
+            const storVal = String(displayVal)
+            const displayLabel = isMetric
+              ? `${displayVal.toLocaleString()} kg`
+              : `${p.lbs.toLocaleString()} lbs`
             return (
-              <button key={p.value} type="button" className="preset-chip"
-                onClick={() => setForm((f) => ({ ...f, load_weight: val }))}>
-                {display}
+              <button
+                key={p.lbs} type="button" className="preset-chip"
+                onClick={() => setForm((f) => ({ ...f, load_weight: storVal }))}
+              >
+                {displayLabel}
               </button>
             )
           })}
         </div>
         {errors.load_weight && <p className="field-error">{errors.load_weight}</p>}
-      </label>
+      </div>
 
       <label className="field">
         <span className="field-label"><Ruler size={14} /> Sampling Interval (miles)</span>
