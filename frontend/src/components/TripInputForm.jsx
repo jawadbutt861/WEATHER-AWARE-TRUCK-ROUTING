@@ -4,9 +4,9 @@ import { kgToLbs } from '../riskColors'
 
 const pad = (n) => String(n).padStart(2, '0')
 
-function nowRoundedTo15() {
+function nextHour() {
   const d = new Date()
-  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0)
+  d.setHours(d.getHours() + 1, 0, 0, 0)
   return d
 }
 
@@ -16,6 +16,36 @@ function toLocalInput(date) {
     `T${pad(date.getHours())}:${pad(date.getMinutes())}`
   )
 }
+
+const DEMO_TRIPS = [
+  {
+    label: '🛣️ Normal Trip',
+    origin: 'Karachi',
+    destination: 'Lahore',
+    load_weight: 20000,
+    interval_miles: '25',
+  },
+  {
+    label: '💨 Heavy Load + Wind Test',
+    origin: 'Karachi',
+    destination: 'Islamabad',
+    load_weight: 45000,
+    interval_miles: '10',
+  },
+  {
+    label: '❄️ Northern Snow Corridor',
+    origin: 'Lahore',
+    destination: 'Peshawar',
+    load_weight: 35000,
+    interval_miles: '25',
+  },
+]
+
+const WEIGHT_PRESETS = [
+  { label: '15,000', value: 15000 },
+  { label: '35,000', value: 35000 },
+  { label: '45,000', value: 45000 },
+]
 
 function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
   const [suggestions, setSuggestions] = useState([])
@@ -32,16 +62,10 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
       const data = await r.json()
       const cities = data
         .filter((d) => ['city', 'town', 'village', 'administrative'].includes(d.type) || d.class === 'place')
-        .map((d) => {
-          const parts = d.display_name.split(',')
-          return parts.slice(0, 2).join(',').trim()
-        })
-      const unique = [...new Set(cities)]
-      setSuggestions(unique.slice(0, 5))
+        .map((d) => d.display_name.split(',').slice(0, 2).join(',').trim())
+      setSuggestions([...new Set(cities)].slice(0, 5))
       setOpen(true)
-    } catch {
-      setSuggestions([])
-    }
+    } catch { setSuggestions([]) }
   }
 
   function handleChange(e) {
@@ -50,16 +74,10 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
     timer.current = setTimeout(() => fetchSuggestions(e.target.value), 350)
   }
 
-  function pick(s) {
-    onChange(s)
-    setSuggestions([])
-    setOpen(false)
-  }
+  function pick(s) { onChange(s); setSuggestions([]); setOpen(false) }
 
   useEffect(() => {
-    function outside(e) {
-      if (wrapper.current && !wrapper.current.contains(e.target)) setOpen(false)
-    }
+    const outside = (e) => { if (wrapper.current && !wrapper.current.contains(e.target)) setOpen(false) }
     document.addEventListener('mousedown', outside)
     return () => document.removeEventListener('mousedown', outside)
   }, [])
@@ -69,12 +87,9 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
       <span className="field-label"><MapPin size={14} /> {label}</span>
       <div className="input-row">
         <input
-          type="text"
-          style={{ minHeight: 44, fontSize: 16 }}
-          placeholder={placeholder}
-          value={value}
-          onChange={handleChange}
-          onFocus={() => suggestions.length && setOpen(true)}
+          type="text" style={{ minHeight: 44, fontSize: 16 }}
+          placeholder={placeholder} value={value}
+          onChange={handleChange} onFocus={() => suggestions.length && setOpen(true)}
           autoComplete="off"
         />
         {onGeolocate && (
@@ -85,9 +100,7 @@ function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
       </div>
       {open && suggestions.length > 0 && (
         <ul className="autocomplete-list">
-          {suggestions.map((s, i) => (
-            <li key={i} onMouseDown={() => pick(s)}>{s}</li>
-          ))}
+          {suggestions.map((s, i) => <li key={i} onMouseDown={() => pick(s)}>{s}</li>)}
         </ul>
       )}
     </div>
@@ -98,31 +111,35 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
   const isMetric = units === 'metric'
 
   const [form, setForm] = useState(() => ({
-    origin: '',
-    destination: '',
-    departure_time: toLocalInput(nowRoundedTo15()),
-    load_weight: '',
-    interval_miles: '25',
+    origin: '', destination: '',
+    departure_time: toLocalInput(nextHour()),
+    load_weight: '', interval_miles: '25',
   }))
   const [errors, setErrors] = useState({})
 
   const set = (field) => (val) =>
     setForm((f) => ({ ...f, [field]: typeof val === 'string' ? val : val.target.value }))
 
+  function loadDemo(trip) {
+    setForm((f) => ({
+      ...f,
+      origin: trip.origin,
+      destination: trip.destination,
+      load_weight: String(isMetric ? Math.round(trip.load_weight * 0.453592) : trip.load_weight),
+      interval_miles: trip.interval_miles,
+    }))
+    setErrors({})
+  }
+
   function geolocate() {
     if (!navigator.geolocation) return
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const { latitude: lat, longitude: lng } = pos.coords
       try {
-        const r = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10`
-        )
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10`)
         const d = await r.json()
-        const parts = (d.display_name || '').split(',')
-        set('origin')(parts.slice(0, 2).join(',').trim())
-      } catch {
-        set('origin')(`${lat},${lng}`)
-      }
+        set('origin')(d.display_name.split(',').slice(0, 2).join(',').trim())
+      } catch { set('origin')(`${lat},${lng}`) }
     })
   }
 
@@ -134,7 +151,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       e.destination = 'Origin and destination must differ.'
     if (!form.departure_time) e.departure_time = 'Pick a departure date and time.'
     if (form.load_weight === '' || Number(form.load_weight) < 0)
-      e.load_weight = `Enter a load weight in ${isMetric ? 'kg' : 'lbs'} (0 or more).`
+      e.load_weight = `Enter a load weight in ${isMetric ? 'kg' : 'lbs'}.`
     return e
   }
 
@@ -143,14 +160,11 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
     const errs = check()
     setErrors(errs)
     if (Object.keys(errs).length) return
-
     const lbs = isMetric ? kgToLbs(Number(form.load_weight)) : Number(form.load_weight)
     onSubmit({
-      origin: form.origin.trim(),
-      destination: form.destination.trim(),
+      origin: form.origin.trim(), destination: form.destination.trim(),
       departure_time: new Date(form.departure_time).toISOString(),
-      load_weight: lbs,
-      interval_miles: form.interval_miles,
+      load_weight: lbs, interval_miles: form.interval_miles,
     })
   }
 
@@ -159,35 +173,28 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       <div className="form-header">
         <h2 className="section-title"><Truck size={18} /> Plan a Trip</h2>
         <button type="button" className="units-toggle" onClick={onToggleUnits}>
-          {isMetric ? '🌍 Metric (km / kg)' : '🇺🇸 Imperial (mi / lbs)'}
+          {isMetric ? '🌍 km / kg' : '🇺🇸 mi / lbs'}
         </button>
       </div>
 
-      <LocationInput
-        label="Origin"
-        value={form.origin}
-        onChange={set('origin')}
-        placeholder="e.g. Karachi"
-        onGeolocate={geolocate}
-      />
+      <div className="demo-trips">
+        {DEMO_TRIPS.map((t) => (
+          <button key={t.label} type="button" className="demo-btn" onClick={() => loadDemo(t)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <LocationInput label="Origin" value={form.origin} onChange={set('origin')} placeholder="e.g. Karachi" onGeolocate={geolocate} />
       {errors.origin && <p className="field-error">{errors.origin}</p>}
 
-      <LocationInput
-        label="Destination"
-        value={form.destination}
-        onChange={set('destination')}
-        placeholder="e.g. Lahore"
-      />
+      <LocationInput label="Destination" value={form.destination} onChange={set('destination')} placeholder="e.g. Lahore" />
       {errors.destination && <p className="field-error">{errors.destination}</p>}
 
       <label className="field">
         <span className="field-label"><Calendar size={14} /> Departure Date &amp; Time</span>
-        <input
-          type="datetime-local"
-          style={{ minHeight: 44, fontSize: 16 }}
-          value={form.departure_time}
-          onChange={set('departure_time')}
-        />
+        <input type="datetime-local" style={{ minHeight: 44, fontSize: 16 }}
+          value={form.departure_time} onChange={set('departure_time')} />
         {errors.departure_time && <p className="field-error">{errors.departure_time}</p>}
       </label>
 
@@ -198,15 +205,22 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
             {isMetric ? 'kg' : 'lbs'} · switch
           </span>
         </span>
-        <input
-          type="number"
-          min="0"
-          step={isMetric ? '50' : '100'}
+        <input type="number" min="0" step={isMetric ? '50' : '100'}
           style={{ minHeight: 44, fontSize: 16 }}
           placeholder={isMetric ? 'e.g. 15000 kg' : 'e.g. 35000 lbs'}
-          value={form.load_weight}
-          onChange={set('load_weight')}
-        />
+          value={form.load_weight} onChange={set('load_weight')} />
+        <div className="weight-presets">
+          {WEIGHT_PRESETS.map((p) => {
+            const display = isMetric ? `${Math.round(p.value * 0.453592).toLocaleString()} kg` : `${p.label} lbs`
+            const val = isMetric ? String(Math.round(p.value * 0.453592)) : String(p.value)
+            return (
+              <button key={p.value} type="button" className="preset-chip"
+                onClick={() => setForm((f) => ({ ...f, load_weight: val }))}>
+                {display}
+              </button>
+            )
+          })}
+        </div>
         {errors.load_weight && <p className="field-error">{errors.load_weight}</p>}
       </label>
 
@@ -220,10 +234,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       </label>
 
       <button type="submit" className="btn-primary" disabled={isLoading}>
-        {isLoading
-          ? <><Loader2 size={16} className="spin" /> Analyzing routes…</>
-          : <><Search size={16} /> Analyze Routes</>
-        }
+        {isLoading ? <><Loader2 size={16} className="spin" /> Analyzing routes…</> : <><Search size={16} /> Analyze Routes</>}
       </button>
     </form>
   )

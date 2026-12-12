@@ -15,6 +15,15 @@ function FitToRoutes({ routes }) {
   return null
 }
 
+function FitToRoute({ route }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!route) return
+    map.fitBounds(L.latLngBounds(route.geometry), { padding: [60, 60] })
+  }, [map, route])
+  return null
+}
+
 function KeepSized() {
   const map = useMap()
   useEffect(() => {
@@ -34,13 +43,13 @@ function CorridorHeat({ points, visible }) {
     layerRef.current = new LeafletHeat(points, {
       radius: 28, blur: 18, maxZoom: 10, minOpacity: 0.35, gradient: HEAT_GRADIENT,
     }).addTo(map)
-    return () => map.removeLayer(layerRef.current)
+    return () => { if (layerRef.current) map.removeLayer(layerRef.current) }
   }, [map, points])
 
   useEffect(() => {
     if (!layerRef.current) return
-    if (visible) map.addLayer(layerRef.current)
-    else map.removeLayer(layerRef.current)
+    if (visible) { try { map.addLayer(layerRef.current) } catch {} }
+    else { try { map.removeLayer(layerRef.current) } catch {} }
   }, [map, visible])
 
   return null
@@ -49,28 +58,19 @@ function CorridorHeat({ points, visible }) {
 function RouteLabelMarker({ route }) {
   const mid = route.geometry[Math.floor(route.geometry.length / 2)]
   const color = ROUTE_COLORS[route.route_id] || '#64748B'
-  const label = ROUTE_LABELS[route.route_id] || route.name
-
+  const tag = ROUTE_LABELS[route.route_id] || ''
   const icon = L.divIcon({
     className: '',
-    html: `<div style="
-      background:${color};
-      color:#fff;
-      padding:2px 7px;
-      border-radius:999px;
-      font-size:11px;
-      font-weight:700;
-      font-family:Inter,sans-serif;
-      white-space:nowrap;
-      box-shadow:0 1px 4px rgba(0,0,0,0.25);
-    ">${route.name}: ${label}</div>`,
-    iconAnchor: [40, 10],
+    html: `<div style="background:${color};color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;font-family:Inter,sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.3);">${route.name}${tag ? ': ' + tag : ''}</div>`,
+    iconAnchor: [44, 10],
   })
-
   return <Marker position={mid} icon={icon} interactive={false} />
 }
 
-export default function RouteMap({ routes, selectedRouteId, onSelectRoute, heatmapPoints, showHeatmap }) {
+export default function RouteMap({
+  routes, selectedRouteId, onSelectRoute,
+  heatmapPoints, showHeatmap, showCheckpoints, fitToSelected,
+}) {
   const active = routes?.find((r) => r.route_id === selectedRouteId) || routes?.[0]
   const rest = routes?.filter((r) => r !== active) || []
 
@@ -111,16 +111,15 @@ export default function RouteMap({ routes, selectedRouteId, onSelectRoute, heatm
         />
       )}
 
-      {routes?.map((route) => <RouteLabelMarker key={route.route_id} route={route} />)}
+      {routes?.map((r) => <RouteLabelMarker key={r.route_id} route={r} />)}
 
       <CorridorHeat points={heatPoints} visible={showHeatmap !== false} />
 
-      {active?.checkpoints?.map((cp, i) => (
+      {showCheckpoints !== false && active?.checkpoints?.map((cp, i) => (
         <CheckpointMarker key={`${active.route_id}-${i}`} checkpoint={cp} />
       ))}
 
-
-      <FitToRoutes routes={routes} />
+      {fitToSelected && active ? <FitToRoute route={active} /> : <FitToRoutes routes={routes} />}
       <KeepSized />
     </MapContainer>
   )

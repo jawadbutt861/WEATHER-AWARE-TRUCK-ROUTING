@@ -325,3 +325,105 @@ body {
   .route-card { scroll-snap-align: start; flex: 0 0 86%; }
   .risk-legend { top: 10px; right: 10px; }
 }
+
+.demo-trips {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+}
+.demo-btn {
+  flex: 1; min-width: 0;
+  padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg);
+  font-size: 12px; font-weight: 600; color: var(--text);
+  cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.demo-btn:hover { background: #EFF6FF; border-color: var(--accent); color: var(--accent); }
+
+.weight-presets { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.preset-chip {
+  padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg);
+  font-size: 12px; font-weight: 600; color: var(--text-muted);
+  cursor: pointer; transition: all 0.15s;
+}
+.preset-chip:hover { background: #EFF6FF; border-color: var(--accent); color: var(--accent); }
+
+.route-tag {
+  font-size: 10px; font-weight: 700; padding: 2px 7px;
+  border-radius: 999px; margin-left: 4px;
+}
+
+.rationale-banner {
+  background: #ECFDF5; border: 1px solid #BBF7D0;
+  border-radius: 7px; padding: 7px 10px;
+  font-size: 12.5px; color: #15803D; font-weight: 500;
+  margin-bottom: 8px; line-height: 1.4;
+}
+
+.alert-wind      { background: #FEF9C3; color: #A16207; border-color: #FDE68A; }
+.alert-rain      { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+.alert-snow      { background: #F0F9FF; color: #0369A1; border-color: #BAE6FD; }
+.alert-escalation{ background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+
+.slider-track-wrap {
+  position: relative; margin: 4px 0;
+}
+.trip-window {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  height: 10px; border-radius: 4px;
+  background: rgba(37,99,235,0.18); border: 1.5px solid rgba(37,99,235,0.4);
+  pointer-events: none; z-index: 1;
+}
+.slider-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 2px;
+}
+.slider-readout-inline {
+  display: flex; align-items: baseline; gap: 6px; white-space: nowrap;
+}
+
+.loading-steps {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px;
+  margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.loading-step {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--text-muted); transition: color 0.2s;
+}
+.loading-step.active { color: var(--accent); font-weight: 600; }
+.loading-step.done   { color: #16A34A; }
+.step-dot  { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+.step-check{ color: #16A34A; flex-shrink: 0; }
+.step-spin { flex-shrink: 0; }
+
+.retry-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 8px; padding: 6px 12px;
+  background: #FEE2E2; border: 1px solid #FECACA;
+  border-radius: 7px; color: #B91C1C;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.retry-btn:hover { background: #FECACA; }
+
+.welcome-overlay {
+  position: absolute; inset: 0; z-index: 900;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(248,250,252,0.85); backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+.welcome-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 32px 36px;
+  max-width: 420px; text-align: center;
+  box-shadow: 0 8px 32px rgba(15,23,42,0.12);
+}
+.welcome-icon { color: var(--accent); margin-bottom: 12px; }
+.welcome-box h2 { font-size: 20px; margin: 0 0 8px; }
+.welcome-box p  { color: var(--text-muted); font-size: 14px; margin: 0 0 20px; }
+.welcome-steps  { display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 16px; }
+.welcome-step   { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step-icon { color: var(--accent); flex-shrink: 0; }
+.welcome-hint { font-size: 13px; color: var(--text-muted); margin: 0; }
+
