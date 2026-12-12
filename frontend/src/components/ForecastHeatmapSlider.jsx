@@ -41,14 +41,16 @@ export default function ForecastHeatmapSlider({
   return (
     <div className="heatmap-slider card">
       <div className="slider-head">
-        <span className="slider-title"><CloudRainWind size={14} /> Forecast Timeline</span>
-        <div className="slider-controls">
-          <button type="button" className="btn-icon btn-sm" onClick={cycleSpeed} title="Playback speed">{speed}x</button>
-          <button type="button" className="btn-icon btn-sm" onClick={() => step(-1)} aria-label="-1 hour"><ChevronLeft size={14} /></button>
-          <button type="button" className="btn-icon btn-sm" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Play'}>
-            {isPlaying ? <Pause size={14} /> : <Play size={14} />}
-          </button>
-          <button type="button" className="btn-icon btn-sm" onClick={() => step(1)} aria-label="+1 hour"><ChevronRight size={14} /></button>
+        <div className="slider-heading">
+          <span className="slider-icon"><CloudRainWind size={16} /></span>
+          <span className="slider-title-wrap">
+            <span className="slider-title">Forecast timeline</span>
+            <span className="slider-subtitle">48-hour weather outlook</span>
+          </span>
+        </div>
+        <div className="slider-current" aria-live="polite">
+          <span className="readout-hour">+{forecastHour}h</span>
+          <time className="readout-time" dateTime={at.toISOString()}>{readout}</time>
         </div>
       </div>
 
@@ -69,14 +71,26 @@ export default function ForecastHeatmapSlider({
         />
       </div>
 
-      <div className="slider-bottom">
+      <div className="slider-footer">
         <div className="slider-ticks">
           <span>Now</span><span>+12h</span><span>+24h</span><span>+36h</span><span>+48h</span>
         </div>
-        <span className="slider-readout-inline">
-          <span className="readout-hour">+{forecastHour}h</span>
-          <span className="readout-time">{readout}</span>
-        </span>
+        <div className="slider-controls" aria-label="Forecast playback controls">
+          <button type="button" className="slider-speed" onClick={cycleSpeed} title="Playback speed">
+            {speed}×
+          </button>
+          <div className="slider-playback">
+            <button type="button" className="slider-control" onClick={() => step(-1)} aria-label="Previous hour" title="Previous hour">
+              <ChevronLeft size={16} />
+            </button>
+            <button type="button" className="slider-control slider-play" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause forecast' : 'Play forecast'}>
+              {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+            </button>
+            <button type="button" className="slider-control" onClick={() => step(1)} aria-label="Next hour" title="Next hour">
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )
