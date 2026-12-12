@@ -407,24 +407,3 @@ body {
 }
 .retry-btn:hover { background: #FECACA; }
 
-.welcome-overlay {
-  position: absolute; inset: 0; z-index: 900;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(248,250,252,0.85); backdrop-filter: blur(2px);
-  pointer-events: none;
-}
-.welcome-box {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 16px; padding: 32px 36px;
-  max-width: 420px; text-align: center;
-  box-shadow: 0 8px 32px rgba(15,23,42,0.12);
-}
-.welcome-icon { color: var(--accent); margin-bottom: 12px; }
-.welcome-box h2 { font-size: 20px; margin: 0 0 8px; }
-.welcome-box p  { color: var(--text-muted); font-size: 14px; margin: 0 0 20px; }
-.welcome-steps  { display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 16px; }
-.welcome-step   { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.step-icon { color: var(--accent); flex-shrink: 0; }
-.welcome-hint { font-size: 13px; color: var(--text-muted); margin: 0; }
-

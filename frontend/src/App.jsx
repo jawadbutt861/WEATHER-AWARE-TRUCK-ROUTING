@@ -5,7 +5,6 @@ import RouteSummaryCards from './components/RouteSummaryCards'
 import RouteMap from './components/RouteMap'
 import ForecastHeatmapSlider from './components/ForecastHeatmapSlider'
 import RiskLegend from './components/RiskLegend'
-import WelcomeOverlay from './components/WelcomeOverlay'
 import LoadingSteps from './components/LoadingSteps'
 import { analyzeRoutes } from './api/routingApi'
 
@@ -148,8 +147,6 @@ export default function App() {
       </aside>
 
       <main className="map-panel">
-        {!hasRoutes && !isLoading && <WelcomeOverlay />}
-
         <button
           type="button"
           className="btn-icon sidebar-map-toggle"
