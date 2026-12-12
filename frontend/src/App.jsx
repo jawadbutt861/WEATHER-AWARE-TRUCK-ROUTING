@@ -121,8 +121,8 @@ export default function App() {
   const hasRoutes = routes.length > 0
 
   return (
-    <div className="app">
-      <aside className={`sidebar ${sidebarOpen ? '' : 'sidebar-closed'}`}>
+    <main className="app">
+      <div className={`sidebar ${sidebarOpen ? '' : 'sidebar-closed'}`}>
 
         {sidebarOpen && (
           <div className="sidebar-scroll">
@@ -170,27 +170,30 @@ export default function App() {
             )}
           </div>
         )}
-      </aside>
+      </div>
 
-      <main className="map-panel">
+      <div className="map-panel">
         <button
           type="button"
           className="btn-icon sidebar-map-toggle"
           onClick={() => setSidebarOpen((o) => !o)}
-          aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+          aria-label={sidebarOpen ? 'Hide trip form' : 'Show trip form'}
         >
           {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+          <span className="sidebar-toggle-label">{sidebarOpen ? 'Hide trip form' : 'Show trip form'}</span>
         </button>
 
-        <RouteMap
-          routes={routes}
-          selectedRouteId={selectedRouteId}
-          onSelectRoute={handleSelectRoute}
-          heatmapPoints={heatmapPoints}
-          weatherLayer={weatherLayer}
-          showCheckpoints={showCheckpoints}
-          fitToSelected={fitToSelected}
-        />
+        <section className="route-map-frame" aria-label="Route map">
+          <RouteMap
+            routes={routes}
+            selectedRouteId={selectedRouteId}
+            onSelectRoute={handleSelectRoute}
+            heatmapPoints={heatmapPoints}
+            weatherLayer={weatherLayer}
+            showCheckpoints={showCheckpoints}
+            fitToSelected={fitToSelected}
+          />
+        </section>
 
         {hasRoutes && (
           <ForecastHeatmapSlider
@@ -209,7 +212,7 @@ export default function App() {
           showCheckpoints={showCheckpoints}
           onToggleCheckpoints={toggleCheckpoints}
         />
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }
