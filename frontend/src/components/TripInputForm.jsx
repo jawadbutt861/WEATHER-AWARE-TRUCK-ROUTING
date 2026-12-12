@@ -158,14 +158,6 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
     <form className="trip-form card" onSubmit={handleSubmit} noValidate>
       <h2 className="section-title"><Truck size={18} /> Plan a Trip</h2>
 
-      <div className="demo-trips">
-        {DEMO_TRIPS.map((t) => (
-          <button key={t.label} type="button" className="demo-btn" onClick={() => loadDemo(t)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
       <LocationInput label="Origin" value={form.origin} onChange={set('origin')} placeholder="e.g. Karachi" onGeolocate={geolocate} />
       {errors.origin && <p className="field-error">{errors.origin}</p>}
 

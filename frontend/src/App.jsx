@@ -106,13 +106,6 @@ export default function App() {
   return (
     <div className="app">
       <aside className={`sidebar ${sidebarOpen ? '' : 'sidebar-closed'}`}>
-        <button
-          type="button" className="btn-icon sidebar-toggle"
-          onClick={() => setSidebarOpen((o) => !o)}
-          aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-        >
-          {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
-        </button>
 
         {sidebarOpen && (
           <div className="sidebar-scroll">
@@ -156,6 +149,15 @@ export default function App() {
 
       <main className="map-panel">
         {!hasRoutes && !isLoading && <WelcomeOverlay />}
+
+        <button
+          type="button"
+          className="btn-icon sidebar-map-toggle"
+          onClick={() => setSidebarOpen((o) => !o)}
+          aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+        >
+          {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+        </button>
 
         <RouteMap
           routes={routes}

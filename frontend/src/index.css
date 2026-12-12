@@ -51,16 +51,18 @@ body {
 }
 .sidebar-closed { width: 56px; min-width: 56px; max-width: 56px; overflow: hidden; }
 .sidebar-scroll { height: 100%; overflow-y: auto; padding: 12px; }
-.sidebar-toggle {
+.sidebar-map-toggle {
   position: absolute;
-  top: 12px;
-  right: -52px;
+  top: 86px;
+  left: 10px;
   z-index: 1200;
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-float);
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
 }
-.sidebar-closed .sidebar-toggle { right: 8px; }
 
 .map-panel { position: relative; flex: 1; height: 100vh; min-width: 0; }
 .route-map { width: 100%; height: 100%; }
@@ -314,7 +316,6 @@ body {
   }
   .sidebar-closed { width: 100%; max-width: none; min-width: 0; }
   .sidebar-scroll { height: auto; overflow: visible; }
-  .sidebar-toggle { top: -44px; right: 10px; }
   .map-panel { height: 58vh; min-height: 340px; flex: none; }
   .heatmap-slider { width: calc(100% - 24px); bottom: 10px; }
   .route-cards {

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
 import { HeatLayer as LeafletHeat } from 'leaflet.heat'
-import { MapContainer, TileLayer, Polyline, Tooltip, Marker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, Tooltip, useMap } from 'react-leaflet'
 import CheckpointMarker from './CheckpointMarker'
-import { HEAT_GRADIENT, ROUTE_COLORS, ROUTE_LABELS } from '../riskColors'
+import { HEAT_GRADIENT, ROUTE_COLORS } from '../riskColors'
 
 function FitToRoutes({ routes }) {
   const map = useMap()
@@ -55,18 +55,6 @@ function CorridorHeat({ points, visible }) {
   return null
 }
 
-function RouteLabelMarker({ route }) {
-  const mid = route.geometry[Math.floor(route.geometry.length / 2)]
-  const color = ROUTE_COLORS[route.route_id] || '#64748B'
-  const tag = ROUTE_LABELS[route.route_id] || ''
-  const icon = L.divIcon({
-    className: '',
-    html: `<div style="background:${color};color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;font-family:Inter,sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.3);">${route.name}${tag ? ': ' + tag : ''}</div>`,
-    iconAnchor: [44, 10],
-  })
-  return <Marker position={mid} icon={icon} interactive={false} />
-}
-
 export default function RouteMap({
   routes, selectedRouteId, onSelectRoute,
   heatmapPoints, showHeatmap, showCheckpoints, fitToSelected,
@@ -110,8 +98,6 @@ export default function RouteMap({
           pathOptions={{ color: ROUTE_COLORS[active.route_id] || '#2563EB', weight: 6, opacity: 1 }}
         />
       )}
-
-      {routes?.map((r) => <RouteLabelMarker key={r.route_id} route={r} />)}
 
       <CorridorHeat points={heatPoints} visible={showHeatmap !== false} />
 
