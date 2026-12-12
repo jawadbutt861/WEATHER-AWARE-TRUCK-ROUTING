@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { formatDuration, formatETA, milesToKm } from '../riskColors'
 
 export default function DepartureComparison({ comparisons, units }) {
@@ -7,16 +7,8 @@ export default function DepartureComparison({ comparisons, units }) {
   const distance = (miles) => `${isMetric ? milesToKm(miles) : miles} ${isMetric ? 'km' : 'mi'}`
 
   return (
-    <section className="departure-comparison card" aria-labelledby="departure-comparison-title">
-      <details open>
-        <summary className="comparison-header">
-          <div>
-            <h3 id="departure-comparison-title"><Clock size={16} /> Departure-time comparison</h3>
-            <p>See how changing departure time affects the safest route.</p>
-          </div>
-          <span className="comparison-badge">3 options</span>
-        </summary>
-        <div className="comparison-options">
+    <section className="departure-comparison card" aria-label="Departure options">
+      <div className="comparison-options">
         {comparisons.map((comparison, index) => {
           const recommended = comparison.routes.find((route) => route.is_recommended)
           if (!recommended) return null
@@ -55,8 +47,7 @@ export default function DepartureComparison({ comparisons, units }) {
             </article>
           )
         })}
-        </div>
-      </details>
+      </div>
     </section>
   )
 }

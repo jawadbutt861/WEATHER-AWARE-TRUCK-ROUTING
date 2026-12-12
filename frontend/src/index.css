@@ -464,19 +464,6 @@ body {
 .departure-comparison { margin: 10px 0 14px; padding: 0; overflow: hidden; }
 .departure-comparison details > summary { list-style: none; cursor: pointer; }
 .departure-comparison details > summary::-webkit-details-marker { display: none; }
-.comparison-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 12px 14px;
-}
-.comparison-header h3 {
-  display: flex; align-items: center; gap: 6px; margin: 0;
-  font-size: 13px;
-}
-.comparison-header p { color: var(--text-muted); font-size: 11px; margin: 3px 0 0; }
-.comparison-badge {
-  flex: 0 0 auto; border-radius: 999px; padding: 4px 8px;
-  background: #EFF6FF; color: var(--accent); font-size: 10px; font-weight: 700;
-}
 .comparison-options { display: flex; flex-direction: column; gap: 7px; padding: 0 10px 10px; }
 .comparison-option-card {
   display: block; min-width: 0; margin: 0; padding: 9px 10px;
