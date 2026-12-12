@@ -8,14 +8,10 @@ const STEPS = [
   'Ranking routes by safety',
 ]
 
-export default function LoadingSteps({ activeStep, compareDepartures }) {
-  const steps = compareDepartures
-    ? [...STEPS, 'Comparing selected, +3h and +6h departures']
-    : STEPS
-
+export default function LoadingSteps({ activeStep }) {
   return (
     <div className="loading-steps">
-      {steps.map((label, i) => {
+      {STEPS.map((label, i) => {
         const done = i < activeStep
         const active = i === activeStep
         return (

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CloudRainWind, PanelLeftClose, PanelLeftOpen, RefreshCw } from 'lucide-react'
 import TripInputForm from './components/TripInputForm'
 import RouteSummaryCards from './components/RouteSummaryCards'
-import DepartureComparison from './components/DepartureComparison'
 import RouteMap from './components/RouteMap'
 import ForecastHeatmapSlider from './components/ForecastHeatmapSlider'
 import RiskLegend from './components/RiskLegend'
@@ -24,14 +23,13 @@ export default function App() {
   const [units, setUnits] = useState('imperial')
   const [weatherLayer, setWeatherLayer] = useState('risk')
   const [showCheckpoints, setShowCheckpoints] = useState(true)
-  const [departureComparisons, setDepartureComparisons] = useState([])
   const [fitToSelected, setFitToSelected] = useState(false)
   const stepTimer = useRef(null)
 
-  function advanceSteps(compareDepartures) {
+  function advanceSteps() {
     setLoadingStep(0)
     let s = 0
-    const lastStep = compareDepartures ? 5 : 4
+    const lastStep = 4
     stepTimer.current = setInterval(() => {
       s += 1
       setLoadingStep(s)
@@ -43,21 +41,19 @@ export default function App() {
     setIsLoading(true)
     setError(null)
     setRoutes([])
-    setDepartureComparisons([])
     setSelectedRouteId(null)
     setHeatmapByHour({})
     setForecastHour(0)
     setIsPlaying(false)
     setLastPayload(payload)
-    advanceSteps(payload.compare_departures)
+    advanceSteps()
     try {
       const data = await analyzeRoutes(payload)
       clearInterval(stepTimer.current)
-      setLoadingStep(payload.compare_departures ? 6 : 5)
+      setLoadingStep(5)
       setRoutes(data.routes)
       setSelectedRouteId(data.routes.find((r) => r.is_recommended)?.route_id ?? null)
       setHeatmapByHour(data.heatmap_by_hour || {})
-      setDepartureComparisons(data.departure_comparisons || [])
       setDepartureTime(payload.departure_time)
     } catch (err) {
       clearInterval(stepTimer.current)
@@ -84,8 +80,6 @@ export default function App() {
       return { text: 'Live weather data is temporarily unavailable. Check your connection, then retry.', retryable: true }
     if (lower.includes('departure_time') || lower.includes('forecast window'))
       return { text: 'Choose a departure time within the available 8-day forecast window.', retryable: false }
-    if (lower.includes('departure must be') || lower.includes('within 7 days'))
-      return { text: 'Choose a departure time that leaves room for the +3h and +6h comparisons.', retryable: false }
     if (lower.includes('network error') || lower.includes('failed to fetch'))
       return { text: 'Could not reach the routing service. Check your connection and try again.', retryable: true }
     if (statusCode >= 500)
@@ -141,7 +135,6 @@ export default function App() {
             {isLoading && (
               <LoadingSteps
                 activeStep={loadingStep}
-                compareDepartures={Boolean(lastPayload?.compare_departures)}
               />
             )}
 
@@ -165,7 +158,6 @@ export default function App() {
                   departureTime={departureTime}
                   units={units}
                 />
-                <DepartureComparison comparisons={departureComparisons} units={units} />
               </>
             )}
           </div>

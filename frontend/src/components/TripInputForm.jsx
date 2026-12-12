@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useId } from 'react'
-import { Truck, MapPin, Calendar, Weight, Ruler, Search, Loader2, LocateFixed, Clock } from 'lucide-react'
+import { Truck, MapPin, Calendar, Weight, Ruler, Search, Loader2, LocateFixed } from 'lucide-react'
 import { kgToLbs } from '../riskColors'
 import { autocompleteCities } from '../api/routingApi'
 
@@ -192,7 +192,6 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
     load_weight: '', interval_miles: '25',
   }))
   const [errors, setErrors] = useState({})
-  const [compareDepartures, setCompareDepartures] = useState(true)
   const [locationError, setLocationError] = useState('')
   const [isLocating, setIsLocating] = useState(false)
 
@@ -257,15 +256,13 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
     else if (form.origin.trim().toLowerCase() === form.destination.trim().toLowerCase())
       e.destination = 'Origin and destination must differ.'
     const departure = new Date(form.departure_time)
-    const latestDeparture = Date.now() + (8 * 24 - (compareDepartures ? 6 : 0)) * 3600000
+    const latestDeparture = Date.now() + 8 * 24 * 3600000
     if (!form.departure_time || Number.isNaN(departure.getTime())) {
       e.departure_time = 'Choose a valid departure date and time.'
     } else if (departure.getTime() < Date.now()) {
       e.departure_time = 'Departure time must be in the future.'
     } else if (departure.getTime() > latestDeparture) {
-      e.departure_time = compareDepartures
-        ? 'Choose a time within 7 days and 18 hours to compare all departure options.'
-        : 'Choose a departure time within the next 8 days.'
+      e.departure_time = 'Choose a departure time within the next 8 days.'
     }
     if (form.load_weight === '' || !Number.isFinite(Number(form.load_weight)) || Number(form.load_weight) < 0)
       e.load_weight = `Enter a load weight in ${isMetric ? 'kg' : 'lbs'}.`
@@ -282,7 +279,6 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
       origin: form.origin.trim(), destination: form.destination.trim(),
       departure_time: new Date(form.departure_time).toISOString(),
       load_weight: lbs, interval_miles: form.interval_miles,
-      compare_departures: compareDepartures,
     })
   }
 
@@ -309,7 +305,7 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
         <input type="datetime-local" style={{ minHeight: 44, fontSize: 16 }}
           id="departure-time"
           min={toLocalInput(nextHour())}
-          max={toLocalInput(new Date(Date.now() + (8 * 24 - (compareDepartures ? 6 : 0)) * 3600000))}
+          max={toLocalInput(new Date(Date.now() + 8 * 24 * 3600000))}
           aria-invalid={Boolean(errors.departure_time)}
           aria-describedby={errors.departure_time ? 'departure-time-hint departure-time-error' : 'departure-time-hint'}
           value={form.departure_time} onChange={set('departure_time')} />
@@ -370,17 +366,6 @@ export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnit
         </select>
         <p className="field-hint" id="sampling-interval-hint">Closer spacing gives more detailed checkpoint weather.</p>
       </div>
-
-      <label className="departure-compare-toggle">
-        <input
-          type="checkbox" checked={compareDepartures}
-          onChange={(e) => setCompareDepartures(e.target.checked)}
-        />
-        <span className="departure-compare-copy">
-          <span><Clock size={14} /> Compare selected time, +3h and +6h</span>
-          <small>Uses extra forecast lookups.</small>
-        </span>
-      </label>
 
       <button type="submit" className="btn-primary" disabled={isLoading}>
         {isLoading ? <><Loader2 size={16} className="spin" /> Analyzing routes…</> : <><Search size={16} /> Analyze Routes</>}
