@@ -60,14 +60,12 @@ python -m venv venv
 venv\Scripts\pip install -r requirements.txt   # Windows
 # (macOS/Linux: source venv/bin/activate && pip install -r requirements.txt)
 venv\Scripts\python manage.py migrate
-venv\Scripts\python manage.py test             # 17 unit tests
+venv\Scripts\python manage.py test             # 16 unit tests
 venv\Scripts\python manage.py runserver 8000
 ```
 
-Route analysis requires no API key. City autocomplete uses the OpenRouteService
-Geocoding API; set `OPENROUTESERVICE_API_KEY` in `backend/.env` to enable global
-city suggestions. Route analysis continues to use the key-free Open-Meteo
-geocoder.
+Route analysis and global city autocomplete both use the key-free Open-Meteo
+Geocoding API; no API key is required.
 
 ### Frontend (React + Vite)
 

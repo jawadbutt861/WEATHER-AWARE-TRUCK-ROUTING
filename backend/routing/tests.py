@@ -1,10 +1,9 @@
 from datetime import datetime, timezone
 from unittest.mock import patch
 from django.test import TestCase
-from django.test import override_settings
 from rest_framework.test import APIRequestFactory
 from .services import risk_engine, sampler, recommender
-from .services.geocoding import GeocodingConfigurationError, suggest_cities
+from .services.geocoding import suggest_cities
 from .views import CityAutocompleteView
 
 
@@ -19,27 +18,22 @@ class CityAutocompleteTests(TestCase):
         self.assertEqual(response.data, {"suggestions": ["Springfield"]})
         suggest.assert_called_once_with("Spring")
 
-    @override_settings(OPENROUTESERVICE_API_KEY="test-key")
     @patch("routing.services.geocoding.requests.get")
-    def test_only_city_layers_and_names_are_returned(self, get):
+    def test_only_populated_places_and_names_are_returned(self, get):
         get.return_value.json.return_value = {
-            "features": [
-                {"properties": {"layer": "locality", "name": "Springfield"}},
-                {"properties": {"layer": "localadmin", "name": "Springfield"}},
-                {"properties": {"layer": "country", "name": "United States"}},
-                {"properties": {"layer": "street", "name": "Main Street"}},
-                {"properties": {"layer": "locality", "name": "  "}},
+            "results": [
+                {"feature_code": "PPLA", "name": "Springfield"},
+                {"feature_code": "PPL", "name": "Springfield"},
+                {"feature_code": "PPLC", "name": "Springfield"},
+                {"feature_code": "ADM1", "name": "Springfield Region"},
+                {"feature_code": "PPLX", "name": "Springfield District"},
+                {"feature_code": "PPLA", "name": "  "},
             ]
         }
 
         self.assertEqual(suggest_cities("Spring"), ["Springfield"])
         get.assert_called_once()
-        self.assertEqual(get.call_args.kwargs["headers"], {"Authorization": "test-key"})
-
-    @override_settings(OPENROUTESERVICE_API_KEY="")
-    def test_missing_api_key_is_reported(self):
-        with self.assertRaises(GeocodingConfigurationError):
-            suggest_cities("Spring")
+        self.assertEqual(get.call_args.kwargs["params"]["name"], "Spring")
 
 class BaseWeatherClassificationTests(TestCase):
 
