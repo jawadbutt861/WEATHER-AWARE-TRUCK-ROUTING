@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
 import { HeatLayer as LeafletHeat } from 'leaflet.heat'
-import { MapContainer, TileLayer, Polyline, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, Tooltip, Marker, useMap } from 'react-leaflet'
 import CheckpointMarker from './CheckpointMarker'
-import { HEAT_GRADIENT } from '../riskColors'
+import { HEAT_GRADIENT, ROUTE_COLORS, ROUTE_LABELS } from '../riskColors'
 
 function FitToRoutes({ routes }) {
   const map = useMap()
@@ -15,46 +15,65 @@ function FitToRoutes({ routes }) {
   return null
 }
 
-// Leaflet needs a nudge whenever its container changes size, otherwise
-// tiles come out grey or clipped.
 function KeepSized() {
   const map = useMap()
   useEffect(() => {
     const fix = () => map.invalidateSize()
     window.addEventListener('resize', fix)
     const t = setTimeout(fix, 200)
-    return () => {
-      window.removeEventListener('resize', fix)
-      clearTimeout(t)
-    }
+    return () => { window.removeEventListener('resize', fix); clearTimeout(t) }
   }, [map])
   return null
 }
 
-function CorridorHeat({ points }) {
+function CorridorHeat({ points, visible }) {
   const map = useMap()
   const layerRef = useRef(null)
 
   useEffect(() => {
     layerRef.current = new LeafletHeat(points, {
-      radius: 28,
-      blur: 18,
-      maxZoom: 10,
-      minOpacity: 0.35,
-      gradient: HEAT_GRADIENT,
+      radius: 28, blur: 18, maxZoom: 10, minOpacity: 0.35, gradient: HEAT_GRADIENT,
     }).addTo(map)
     return () => map.removeLayer(layerRef.current)
   }, [map, points])
 
+  useEffect(() => {
+    if (!layerRef.current) return
+    if (visible) map.addLayer(layerRef.current)
+    else map.removeLayer(layerRef.current)
+  }, [map, visible])
+
   return null
 }
 
-export default function RouteMap({ routes, selectedRouteId, onSelectRoute, heatmapPoints }) {
+function RouteLabelMarker({ route }) {
+  const mid = route.geometry[Math.floor(route.geometry.length / 2)]
+  const color = ROUTE_COLORS[route.route_id] || '#64748B'
+  const label = ROUTE_LABELS[route.route_id] || route.name
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="
+      background:${color};
+      color:#fff;
+      padding:2px 7px;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:700;
+      font-family:Inter,sans-serif;
+      white-space:nowrap;
+      box-shadow:0 1px 4px rgba(0,0,0,0.25);
+    ">${route.name}: ${label}</div>`,
+    iconAnchor: [40, 10],
+  })
+
+  return <Marker position={mid} icon={icon} interactive={false} />
+}
+
+export default function RouteMap({ routes, selectedRouteId, onSelectRoute, heatmapPoints, showHeatmap }) {
   const active = routes?.find((r) => r.route_id === selectedRouteId) || routes?.[0]
   const rest = routes?.filter((r) => r !== active) || []
 
-  // Rebuilt only when the slider's hour changes - that's what keeps
-  // scrubbing smooth.
   const heatPoints = useMemo(
     () => heatmapPoints.map(([lat, lng, intensity]) => [lat, lng, intensity]),
     [heatmapPoints],
@@ -71,25 +90,30 @@ export default function RouteMap({ routes, selectedRouteId, onSelectRoute, heatm
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {rest.map((route) => (
-        <Polyline
-          key={route.route_id}
-          positions={route.geometry}
-          pathOptions={{ color: '#64748B', weight: 3, opacity: 0.45 }}
-          eventHandlers={{ click: () => onSelectRoute(route.route_id) }}
-        >
-          <Tooltip sticky>{route.name} - click to switch</Tooltip>
-        </Polyline>
-      ))}
+      {rest.map((route) => {
+        const color = ROUTE_COLORS[route.route_id] || '#64748B'
+        return (
+          <Polyline
+            key={route.route_id}
+            positions={route.geometry}
+            pathOptions={{ color, weight: 3, opacity: 0.5 }}
+            eventHandlers={{ click: () => onSelectRoute(route.route_id) }}
+          >
+            <Tooltip sticky>{route.name} — click to switch</Tooltip>
+          </Polyline>
+        )
+      })}
 
       {active && (
         <Polyline
           positions={active.geometry}
-          pathOptions={{ color: '#2563EB', weight: 6, opacity: 1 }}
+          pathOptions={{ color: ROUTE_COLORS[active.route_id] || '#2563EB', weight: 6, opacity: 1 }}
         />
       )}
 
-      <CorridorHeat points={heatPoints} />
+      {routes?.map((route) => <RouteLabelMarker key={route.route_id} route={route} />)}
+
+      <CorridorHeat points={heatPoints} visible={showHeatmap !== false} />
 
       {active?.checkpoints?.map((cp, i) => (
         <CheckpointMarker key={`${active.route_id}-${i}`} checkpoint={cp} />

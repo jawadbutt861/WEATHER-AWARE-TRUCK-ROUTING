@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Truck, MapPin, Calendar, Weight, Ruler, Search, Loader2 } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { Truck, MapPin, Calendar, Weight, Search, Loader2, LocateFixed, ChevronDown, ChevronUp } from 'lucide-react'
+import { kgToLbs } from '../riskColors'
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -16,7 +17,79 @@ function toLocalInput(date) {
   )
 }
 
-export default function TripInputForm({ onSubmit, isLoading }) {
+function LocationInput({ label, value, onChange, placeholder, onGeolocate }) {
+  const [suggestions, setSuggestions] = useState([])
+  const [open, setOpen] = useState(false)
+  const timer = useRef(null)
+  const wrapper = useRef(null)
+
+  async function fetchSuggestions(q) {
+    if (q.length < 3) { setSuggestions([]); return }
+    try {
+      const r = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`
+      )
+      const data = await r.json()
+      setSuggestions(data.map((d) => d.display_name))
+      setOpen(true)
+    } catch {
+      setSuggestions([])
+    }
+  }
+
+  function handleChange(e) {
+    onChange(e.target.value)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => fetchSuggestions(e.target.value), 350)
+  }
+
+  function pick(s) {
+    onChange(s)
+    setSuggestions([])
+    setOpen(false)
+  }
+
+  useEffect(() => {
+    function outside(e) {
+      if (wrapper.current && !wrapper.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', outside)
+    return () => document.removeEventListener('mousedown', outside)
+  }, [])
+
+  return (
+    <div className="field autocomplete-wrap" ref={wrapper}>
+      <span className="field-label"><MapPin size={14} /> {label}</span>
+      <div className="input-row">
+        <input
+          type="text"
+          style={{ minHeight: 44, fontSize: 16 }}
+          placeholder={placeholder}
+          value={value}
+          onChange={handleChange}
+          onFocus={() => suggestions.length && setOpen(true)}
+          autoComplete="off"
+        />
+        {onGeolocate && (
+          <button type="button" className="btn-icon geo-btn" onClick={onGeolocate} title="Use current location">
+            <LocateFixed size={16} />
+          </button>
+        )}
+      </div>
+      {open && suggestions.length > 0 && (
+        <ul className="autocomplete-list">
+          {suggestions.map((s, i) => (
+            <li key={i} onMouseDown={() => pick(s)}>{s}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export default function TripInputForm({ onSubmit, isLoading, units, onToggleUnits }) {
+  const isMetric = units === 'metric'
+
   const [form, setForm] = useState(() => ({
     origin: '',
     destination: '',
@@ -25,9 +98,26 @@ export default function TripInputForm({ onSubmit, isLoading }) {
     interval_miles: '25',
   }))
   const [errors, setErrors] = useState({})
+  const [advancedOpen, setAdvancedOpen] = useState(false)
 
-  const set = (field) => (e) =>
-    setForm((f) => ({ ...f, [field]: e.target.value }))
+  const set = (field) => (val) =>
+    setForm((f) => ({ ...f, [field]: typeof val === 'string' ? val : val.target.value }))
+
+  function geolocate() {
+    if (!navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude: lat, longitude: lng } = pos.coords
+      try {
+        const r = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+        )
+        const d = await r.json()
+        set('origin')(d.display_name || `${lat},${lng}`)
+      } catch {
+        set('origin')(`${lat},${lng}`)
+      }
+    })
+  }
 
   function check() {
     const e = {}
@@ -37,62 +127,57 @@ export default function TripInputForm({ onSubmit, isLoading }) {
       e.destination = 'Origin and destination must differ.'
     if (!form.departure_time) e.departure_time = 'Pick a departure date and time.'
     if (form.load_weight === '' || Number(form.load_weight) < 0)
-      e.load_weight = 'Enter a load weight in lbs (0 or more).'
+      e.load_weight = `Enter a load weight in ${isMetric ? 'kg' : 'lbs'} (0 or more).`
     return e
   }
 
   function handleSubmit(e) {
     e.preventDefault()
-    const e_ = check()
-    setErrors(e_)
-    if (Object.keys(e_).length) return
+    const errs = check()
+    setErrors(errs)
+    if (Object.keys(errs).length) return
 
+    const lbs = isMetric ? kgToLbs(Number(form.load_weight)) : Number(form.load_weight)
     onSubmit({
       origin: form.origin.trim(),
       destination: form.destination.trim(),
       departure_time: new Date(form.departure_time).toISOString(),
-      load_weight: Number(form.load_weight),
+      load_weight: lbs,
       interval_miles: form.interval_miles,
     })
   }
 
-  const inputStyle = { minHeight: 44, fontSize: 16 }
-
   return (
     <form className="trip-form card" onSubmit={handleSubmit} noValidate>
-      <h2 className="section-title">
-        <Truck size={18} /> Plan a Trip
-      </h2>
+      <div className="form-header">
+        <h2 className="section-title"><Truck size={18} /> Plan a Trip</h2>
+        <button type="button" className="units-toggle" onClick={onToggleUnits}>
+          {isMetric ? '🌍 Metric (km / kg)' : '🇺🇸 Imperial (mi / lbs)'}
+        </button>
+      </div>
 
-      <label className="field">
-        <span className="field-label"><MapPin size={14} /> Origin</span>
-        <input
-          type="text"
-          style={inputStyle}
-          placeholder="e.g. Karachi, Pakistan"
-          value={form.origin}
-          onChange={set('origin')}
-        />
-        {errors.origin && <p className="field-error">{errors.origin}</p>}
-      </label>
+      <LocationInput
+        label="Origin"
+        value={form.origin}
+        onChange={set('origin')}
+        placeholder="e.g. Karachi, Pakistan"
+        onGeolocate={geolocate}
+      />
+      {errors.origin && <p className="field-error">{errors.origin}</p>}
 
-      <label className="field">
-        <span className="field-label"><MapPin size={14} /> Destination</span>
-        <input
-          type="text"
-          style={inputStyle}
-          placeholder="e.g. Lahore, Pakistan"
-          value={form.destination}
-          onChange={set('destination')}
-        />
-        {errors.destination && <p className="field-error">{errors.destination}</p>}
-      </label>
+      <LocationInput
+        label="Destination"
+        value={form.destination}
+        onChange={set('destination')}
+        placeholder="e.g. Lahore, Pakistan"
+      />
+      {errors.destination && <p className="field-error">{errors.destination}</p>}
 
       <label className="field">
         <span className="field-label"><Calendar size={14} /> Departure Date &amp; Time</span>
         <input
           type="datetime-local"
-          style={inputStyle}
+          style={{ minHeight: 44, fontSize: 16 }}
           value={form.departure_time}
           onChange={set('departure_time')}
         />
@@ -100,34 +185,50 @@ export default function TripInputForm({ onSubmit, isLoading }) {
       </label>
 
       <label className="field">
-        <span className="field-label"><Weight size={14} /> Load Weight (lbs)</span>
+        <span className="field-label">
+          <Weight size={14} /> Load Weight ({isMetric ? 'kg' : 'lbs'})
+        </span>
         <input
           type="number"
           min="0"
-          step="100"
-          style={inputStyle}
-          placeholder="e.g. 35000"
+          step={isMetric ? '50' : '100'}
+          style={{ minHeight: 44, fontSize: 16 }}
+          placeholder={isMetric ? 'e.g. 15000' : 'e.g. 35000'}
           value={form.load_weight}
           onChange={set('load_weight')}
         />
         {errors.load_weight && <p className="field-error">{errors.load_weight}</p>}
       </label>
 
-      <label className="field">
-        <span className="field-label"><Ruler size={14} /> Sampling Interval (miles)</span>
-        <select style={inputStyle} value={form.interval_miles} onChange={set('interval_miles')}>
-          <option value="10">Every 10 miles</option>
-          <option value="25">Every 25 miles</option>
-          <option value="50">Every 50 miles</option>
-        </select>
-      </label>
+      <button
+        type="button"
+        className="advanced-toggle"
+        onClick={() => setAdvancedOpen((o) => !o)}
+      >
+        {advancedOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        Advanced Options
+      </button>
+
+      {advancedOpen && (
+        <label className="field">
+          <span className="field-label">Weather Check Frequency</span>
+          <select
+            style={{ minHeight: 44, fontSize: 16 }}
+            value={form.interval_miles}
+            onChange={set('interval_miles')}
+          >
+            <option value="10">Every 10 miles (most detailed)</option>
+            <option value="25">Every 25 miles (recommended)</option>
+            <option value="50">Every 50 miles (fastest)</option>
+          </select>
+        </label>
+      )}
 
       <button type="submit" className="btn-primary" disabled={isLoading}>
-        {isLoading ? (
-          <><Loader2 size={16} className="spin" /> Analyzing routes…</>
-        ) : (
-          <><Search size={16} /> Analyze Routes</>
-        )}
+        {isLoading
+          ? <><Loader2 size={16} className="spin" /> Analyzing routes…</>
+          : <><Search size={16} /> Analyze Routes</>
+        }
       </button>
     </form>
   )

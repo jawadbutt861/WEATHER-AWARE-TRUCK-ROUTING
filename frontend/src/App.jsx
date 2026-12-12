@@ -17,6 +17,8 @@ export default function App() {
   const [error, setError] = useState(null)
   const [departureTime, setDepartureTime] = useState(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [units, setUnits] = useState('imperial')
+  const [showHeatmap, setShowHeatmap] = useState(true)
 
   async function handleSubmit(payload) {
     setIsLoading(true)
@@ -26,7 +28,6 @@ export default function App() {
     setHeatmapByHour({})
     setForecastHour(0)
     setIsPlaying(false)
-
     try {
       const data = await analyzeRoutes(payload)
       setRoutes(data.routes)
@@ -40,14 +41,14 @@ export default function App() {
     }
   }
 
-  // All 49 hours arrived with the response, so "scrubbing" is just
-  // picking the array for the current hour out of memory.
   const heatmapPoints = useMemo(
     () => heatmapByHour[String(forecastHour)] || [],
     [heatmapByHour, forecastHour],
   )
 
   const togglePlay = useCallback(() => setIsPlaying((p) => !p), [])
+  const toggleUnits = useCallback(() => setUnits((u) => u === 'metric' ? 'imperial' : 'metric'), [])
+  const toggleHeatmap = useCallback(() => setShowHeatmap((v) => !v), [])
 
   useEffect(() => {
     if (isPlaying && forecastHour >= 48) setIsPlaying(false)
@@ -60,7 +61,7 @@ export default function App() {
           type="button"
           className="btn-icon sidebar-toggle"
           onClick={() => setSidebarOpen((o) => !o)}
-          aria-label={sidebarOpen ? 'Hide routes' : 'Show routes'}
+          aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         >
           {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
         </button>
@@ -68,13 +69,16 @@ export default function App() {
         {sidebarOpen && (
           <div className="sidebar-scroll">
             <header className="app-header">
-              <h1>
-                <CloudRainWind size={20} /> Weather-Aware Truck Routing
-              </h1>
+              <h1><CloudRainWind size={20} /> Weather-Aware Truck Routing</h1>
               <p>Safer dispatch decisions, mile by mile.</p>
             </header>
 
-            <TripInputForm onSubmit={handleSubmit} isLoading={isLoading} />
+            <TripInputForm
+              onSubmit={handleSubmit}
+              isLoading={isLoading}
+              units={units}
+              onToggleUnits={toggleUnits}
+            />
 
             {error && <div className="error-banner">{error}</div>}
 
@@ -83,13 +87,13 @@ export default function App() {
                 routes={routes}
                 selectedRouteId={selectedRouteId}
                 onSelectRoute={setSelectedRouteId}
+                departureTime={departureTime}
+                units={units}
               />
             )}
 
             {isLoading && (
-              <div className="loading-hint">
-                Fetching routes, weather and risk data…
-              </div>
+              <div className="loading-hint">Fetching routes, weather and risk data…</div>
             )}
           </div>
         )}
@@ -101,6 +105,7 @@ export default function App() {
           selectedRouteId={selectedRouteId}
           onSelectRoute={setSelectedRouteId}
           heatmapPoints={heatmapPoints}
+          showHeatmap={showHeatmap}
         />
 
         {routes.length > 0 && (
@@ -113,7 +118,7 @@ export default function App() {
           />
         )}
 
-        <RiskLegend />
+        <RiskLegend showHeatmap={showHeatmap} onToggleHeatmap={toggleHeatmap} />
       </main>
     </div>
   )
