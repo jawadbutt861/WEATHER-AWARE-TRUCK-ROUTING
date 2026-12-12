@@ -1,10 +1,10 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from django.test import TestCase
 from rest_framework.test import APIRequestFactory
-from .services import risk_engine, sampler, recommender
+from .services import risk_engine, sampler, recommender, weather
 from .services.geocoding import suggest_cities
-from .views import CityAutocompleteView
+from .views import AnalyzeRoutesView, CityAutocompleteView
 
 
 class CityAutocompleteTests(TestCase):
@@ -34,6 +34,116 @@ class CityAutocompleteTests(TestCase):
         self.assertEqual(suggest_cities("Spring"), ["Springfield"])
         get.assert_called_once()
         self.assertEqual(get.call_args.kwargs["params"]["name"], "Spring")
+
+
+class DepartureComparisonTests(TestCase):
+
+    def test_compare_rejects_departure_beyond_forecast_horizon(self):
+        from .serializers import AnalyzeRoutesSerializer
+
+        payload = {
+            "origin": "Chicago",
+            "destination": "Denver",
+            "departure_time": (datetime.now(timezone.utc) + timedelta(days=8)).isoformat(),
+            "load_weight": 20000,
+            "compare_departures": True,
+            "interval_miles": "25",
+        }
+        serializer = AnalyzeRoutesSerializer(data=payload)
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("departure_time", serializer.errors)
+
+    @patch("routing.views.weather.fetch_corridor_heatmap", return_value={"0": []})
+    @patch("routing.views.weather.fetch_checkpoint_weather_many")
+    @patch("routing.views.route_engine.fetch_alternative_routes")
+    @patch("routing.views.geocoding.geocode_location")
+    def test_compare_departures_ranks_selected_and_later_times(
+        self, geocode, fetch_routes, fetch_weather, fetch_heatmap
+    ):
+        departure = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        route = {
+            "route_id": "A",
+            "name": "Route A",
+            "distance_miles": 100,
+            "duration_seconds": 3600,
+            "geometry": [[0.0, 0.0], [100 / 69, 0.0]],
+        }
+        fetch_routes.return_value = [route]
+
+        def add_weather(checkpoint_groups):
+            for group in checkpoint_groups:
+                for checkpoint in group:
+                    checkpoint.update(wind_mph=10, rain_in_hr=0, snow_in_hr=0)
+
+        fetch_weather.side_effect = add_weather
+        request = APIRequestFactory().post("/api/routing/analyze/", {
+            "origin": "Chicago",
+            "destination": "Denver",
+            "departure_time": departure.isoformat(),
+            "load_weight": 20000,
+            "interval_miles": "25",
+            "compare_departures": True,
+        }, format="json")
+
+        response = AnalyzeRoutesView.as_view()(request)
+
+        self.assertEqual(response.status_code, 200)
+        comparisons = response.data["departure_comparisons"]
+        self.assertEqual(len(comparisons), 3)
+        times = [datetime.fromisoformat(item["departure_time"]) for item in comparisons]
+        self.assertEqual(times[1] - times[0], timedelta(hours=3))
+        self.assertEqual(times[2] - times[0], timedelta(hours=6))
+        self.assertEqual([item["routes"][0]["route_id"] for item in comparisons], ["A", "A", "A"])
+        self.assertEqual(len(fetch_weather.call_args.args[0]), 3)
+
+
+class BatchedCheckpointWeatherTests(TestCase):
+
+    @patch("routing.services.weather._fetch_hourlies")
+    def test_reuses_weather_fetch_for_shared_points_at_multiple_departures(self, fetch):
+        now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        times = [(now.replace(tzinfo=None) + timedelta(hours=i)).isoformat() for i in range(7)]
+        fetch.return_value = [{
+            "times": times,
+            "wind_mph": [10 + i for i in range(7)],
+            "rain_in_hr": [0] * 7,
+            "snow_in_hr": [0] * 7,
+        }]
+        groups = [
+            [{"lat": 40.0, "lng": -70.0, "eta": now}],
+            [{"lat": 40.0, "lng": -70.0, "eta": now + timedelta(hours=3)}],
+        ]
+
+        weather.fetch_checkpoint_weather_many(groups)
+
+        fetch.assert_called_once_with([(40.0, -70.0)])
+        self.assertEqual(groups[0][0]["wind_mph"], 10)
+        self.assertEqual(groups[1][0]["wind_mph"], 13)
+
+
+class HeatmapWeatherLayerTests(TestCase):
+
+    @patch("routing.services.weather._corridor_points", return_value=[(40.0, -70.0)])
+    @patch("routing.services.weather._fetch_hourlies")
+    def test_heatmap_includes_wind_rain_and_snow_values(self, fetch, corridor_points):
+        departure = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        first_hour = departure.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
+        fetch.return_value = [{
+            "lat": 40.0,
+            "lng": -70.0,
+            "times": [(first_hour.replace(tzinfo=None) + timedelta(hours=i)).isoformat() for i in range(55)],
+            "wind_mph": [20] * 55,
+            "rain_in_hr": [0.2] * 55,
+            "snow_in_hr": [0.6] * 55,
+        }]
+
+        heatmap = weather.fetch_corridor_heatmap(
+            [{"geometry": [[40, -70]], "distance_miles": 100}], departure
+        )
+
+        self.assertEqual(heatmap["0"], [[40.0, -70.0, 0.4, 2, 20, 0.2, 0.6]])
+
 
 class BaseWeatherClassificationTests(TestCase):
 

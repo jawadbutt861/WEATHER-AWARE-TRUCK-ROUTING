@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import requests
 from django.conf import settings
 
+from .risk_engine import classify_base_weather
 from .route_engine import haversine_miles
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
@@ -86,19 +87,41 @@ def _check_window(departure):
 
 
 def fetch_checkpoint_weather(checkpoints):
-    if not checkpoints:
-        return checkpoints
-
-    _check_window(checkpoints[0]["eta"])
-
-    forecasts = []
-    for batch in _chunks(checkpoints, 25):
-        forecasts.extend(_fetch_hourlies([(c["lat"], c["lng"]) for c in batch]))
-
-    for cp, fc in zip(checkpoints, forecasts):
-        cp.update(_weather_at(fc, cp["eta"]))
-
+    fetch_checkpoint_weather_many([checkpoints])
     return checkpoints
+
+
+def fetch_checkpoint_weather_many(checkpoint_groups):
+    non_empty_groups = [group for group in checkpoint_groups if group]
+    if not non_empty_groups:
+        return checkpoint_groups
+
+    points = list(dict.fromkeys(
+        (float(cp["lat"]), float(cp["lng"]))
+        for group in non_empty_groups
+        for cp in group
+    ))
+    for group in non_empty_groups:
+        _check_window(group[0]["eta"])
+
+    forecasts_by_point = {}
+    for batch in _chunks(points, 25):
+        forecasts = _fetch_hourlies(batch)
+        if len(forecasts) != len(batch):
+            raise WeatherError("Weather API returned an incomplete checkpoint forecast.")
+        forecasts_by_point.update(zip(batch, forecasts))
+
+    for group in non_empty_groups:
+        for cp in group:
+            point = (float(cp["lat"]), float(cp["lng"]))
+            cp.update(_weather_at(forecasts_by_point[point], cp["eta"]))
+
+    return checkpoint_groups
+
+
+def _heatmap_intensity(wx):
+    risk_level = classify_base_weather(wx["wind_mph"], wx["rain_in_hr"], wx["snow_in_hr"])
+    return round(risk_level / 5.0, 2), risk_level
 
 
 def _corridor_points(route, wanted=10):
@@ -127,12 +150,9 @@ def _corridor_points(route, wanted=10):
 
 def fetch_corridor_heatmap(routes, departure_time):
     """
-    49 snapshots (hour 0 to 48), each a list of [lat, lng, intensity,
-    risk_level] across the corridor. Everything is fetched up front so
-    the slider never triggers another request.
+    49 snapshots (hour 0 to 48) with risk, wind, rain, and snow values.
+    Everything is fetched up front so the slider never makes extra requests.
     """
-    from .risk_engine import classify_base_weather
-
     points = []
     for route in routes:
         points.extend(_corridor_points(route))
@@ -149,12 +169,15 @@ def fetch_corridor_heatmap(routes, departure_time):
     for fc in forecasts:
         for hour in range(49):
             wx = _weather_at(fc, departure_time + timedelta(hours=hour))
-            level = classify_base_weather(wx["wind_mph"], wx["rain_in_hr"], wx["snow_in_hr"])
+            intensity, level = _heatmap_intensity(wx)
             heatmap[str(hour)].append([
                 fc["lat"],
                 fc["lng"],
-                round(level / 5.0, 2),
+                intensity,
                 level,
+                wx["wind_mph"],
+                wx["rain_in_hr"],
+                wx["snow_in_hr"],
             ])
 
     return heatmap

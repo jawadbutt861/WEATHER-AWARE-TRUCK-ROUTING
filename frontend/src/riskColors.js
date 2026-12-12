@@ -22,6 +22,31 @@ export const HEAT_GRADIENT = {
   1.0: '#7F1D1D',
 }
 
+export const WEATHER_GRADIENTS = {
+  risk: HEAT_GRADIENT,
+  wind: {
+    0.15: 'rgba(34,197,94,0.35)',
+    0.45: '#EAB308',
+    0.65: '#EA580C',
+    0.85: '#DC2626',
+    1.0: '#450A0A',
+  },
+  rain: {
+    0.1: 'rgba(191,219,254,0.4)',
+    0.35: '#60A5FA',
+    0.6: '#2563EB',
+    0.85: '#1D4ED8',
+    1.0: '#1E3A8A',
+  },
+  snow: {
+    0.1: 'rgba(224,242,254,0.4)',
+    0.35: '#7DD3FC',
+    0.6: '#38BDF8',
+    0.85: '#0284C7',
+    1.0: '#075985',
+  },
+}
+
 export const ROUTE_COLORS = {
   A: '#2563EB',
   B: '#7C3AED',

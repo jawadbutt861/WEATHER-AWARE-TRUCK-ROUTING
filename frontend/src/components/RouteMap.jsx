@@ -3,7 +3,7 @@ import L from 'leaflet'
 import { HeatLayer as LeafletHeat } from 'leaflet.heat'
 import { MapContainer, TileLayer, Polyline, Tooltip, useMap } from 'react-leaflet'
 import CheckpointMarker from './CheckpointMarker'
-import { HEAT_GRADIENT, ROUTE_COLORS } from '../riskColors'
+import { WEATHER_GRADIENTS, ROUTE_COLORS } from '../riskColors'
 
 function FitToRoutes({ routes }) {
   const map = useMap()
@@ -35,21 +35,21 @@ function KeepSized() {
   return null
 }
 
-function CorridorHeat({ points, visible }) {
+function CorridorHeat({ points, visible, gradient }) {
   const map = useMap()
   const layerRef = useRef(null)
 
   useEffect(() => {
     layerRef.current = new LeafletHeat(points, {
-      radius: 28, blur: 18, maxZoom: 10, minOpacity: 0.35, gradient: HEAT_GRADIENT,
+      radius: 28, blur: 18, maxZoom: 10, minOpacity: 0.35, gradient,
     }).addTo(map)
     return () => { if (layerRef.current) map.removeLayer(layerRef.current) }
-  }, [map, points])
+  }, [map, points, gradient])
 
   useEffect(() => {
     if (!layerRef.current) return
-    if (visible) { try { map.addLayer(layerRef.current) } catch {} }
-    else { try { map.removeLayer(layerRef.current) } catch {} }
+    if (visible && !map.hasLayer(layerRef.current)) map.addLayer(layerRef.current)
+    if (!visible && map.hasLayer(layerRef.current)) map.removeLayer(layerRef.current)
   }, [map, visible])
 
   return null
@@ -57,15 +57,22 @@ function CorridorHeat({ points, visible }) {
 
 export default function RouteMap({
   routes, selectedRouteId, onSelectRoute,
-  heatmapPoints, showHeatmap, showCheckpoints, fitToSelected,
+  heatmapPoints, weatherLayer, showCheckpoints, fitToSelected,
 }) {
   const active = routes?.find((r) => r.route_id === selectedRouteId) || routes?.[0]
   const rest = routes?.filter((r) => r !== active) || []
 
-  const heatPoints = useMemo(
-    () => heatmapPoints.map(([lat, lng, intensity]) => [lat, lng, intensity]),
-    [heatmapPoints],
-  )
+  const heatPoints = useMemo(() => heatmapPoints.map((point) => {
+    const [lat, lng, riskIntensity, , wind = 0, rain = 0, snow = 0] = point
+    const metric = weatherLayer === 'wind'
+      ? wind / 55
+      : weatherLayer === 'rain'
+        ? rain / 1
+        : weatherLayer === 'snow'
+          ? snow / 3
+          : riskIntensity
+    return [lat, lng, Math.max(0, Math.min(1, metric))]
+  }), [heatmapPoints, weatherLayer])
 
   return (
     <MapContainer
@@ -99,7 +106,13 @@ export default function RouteMap({
         />
       )}
 
-      <CorridorHeat points={heatPoints} visible={showHeatmap !== false} />
+      {weatherLayer && (
+        <CorridorHeat
+          points={heatPoints}
+          visible
+          gradient={WEATHER_GRADIENTS[weatherLayer]}
+        />
+      )}
 
       {showCheckpoints !== false && active?.checkpoints?.map((cp, i) => (
         <CheckpointMarker key={`${active.route_id}-${i}`} checkpoint={cp} />

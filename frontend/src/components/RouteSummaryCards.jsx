@@ -1,18 +1,19 @@
 import { CheckCircle2, AlertOctagon, Clock, Wind, CloudRain, Snowflake, AlertTriangle } from 'lucide-react'
 import { riskInfo, formatDuration, formatETA, milesToKm, ROUTE_COLORS } from '../riskColors'
 
-function buildRationale(route, allRoutes) {
+function buildRationale(route, allRoutes, distance) {
   const m = route.metrics
   const fastest = [...allRoutes].sort((a, b) => a.duration_seconds - b.duration_seconds)[0]
-  const timeDiff = route.duration_seconds - fastest.duration_seconds
-  const timeSaved = timeDiff > 0 ? null : Math.abs(timeDiff)
   const parts = []
-  if (m.no_travel_miles === 0 && m.severe_miles === 0) parts.push('no severe conditions')
-  if (m.severe_miles > 0) parts.push(`${m.severe_miles} mi severe`)
-  if (m.high_miles === 0 && m.severe_miles === 0) parts.push('zero high-risk miles')
-  if (timeSaved && timeSaved > 60) parts.push(`saves ${formatDuration(timeSaved)} vs other routes`)
-  if (m.average_risk_score <= 1.5) parts.push('lowest overall risk')
-  return parts.length ? parts.join(' · ') : 'best safety profile among all three routes'
+  parts.push(`${distance(m.no_travel_miles)} with no-travel conditions`)
+  parts.push(m.severe_miles === 0 ? 'no severe-risk distance' : `${distance(m.severe_miles)} severe risk`)
+  if (m.high_miles > 0) parts.push(`${distance(m.high_miles)} high risk`)
+  if (fastest && fastest.route_id !== route.route_id) {
+    parts.push(`${formatDuration(route.duration_seconds - fastest.duration_seconds)} slower than fastest`)
+  } else {
+    parts.push('fastest option')
+  }
+  return `Recommended for safety: ${parts.join(' · ')}.`
 }
 
 function weatherAlerts(route) {
@@ -46,7 +47,12 @@ export default function RouteSummaryCards({ routes, selectedRouteId, onSelectRou
   }
 
   return (
-    <div className="route-cards">
+    <section className="route-options" aria-label="Available routes">
+      <div className="route-options-heading">
+        <h3>Route options</h3>
+        <span className="route-scroll-hint">Swipe to compare routes</span>
+      </div>
+      <div className="route-cards" role="group" aria-label="Choose a route">
       {sorted.map((route) => {
         const m = route.metrics
         const badge = riskInfo(Math.round(m.average_risk_score) || 1)
@@ -59,6 +65,8 @@ export default function RouteSummaryCards({ routes, selectedRouteId, onSelectRou
             key={route.route_id} type="button"
             className={['route-card card', route.is_recommended && 'recommended', isSelected && 'selected'].filter(Boolean).join(' ')}
             onClick={() => onSelectRoute(route.route_id)}
+            aria-pressed={isSelected}
+            aria-label={`${route.name}, ${routeTag(route)}${isSelected ? ', selected' : ''}`}
           >
             <div className="route-card-head">
               <span className="route-name">
@@ -73,7 +81,7 @@ export default function RouteSummaryCards({ routes, selectedRouteId, onSelectRou
 
             {route.is_recommended && (
               <div className="rationale-banner">
-                ✅ {buildRationale(route, routes)}
+                ✅ {buildRationale(route, routes, dist)}
               </div>
             )}
 
@@ -106,7 +114,8 @@ export default function RouteSummaryCards({ routes, selectedRouteId, onSelectRou
           </button>
         )
       })}
-    </div>
+      </div>
+    </section>
   )
 }
 
